@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { HOUSE, SHEET, STEP } from './game/src/config.js';
 import { createMatch, playerLaunch, startMatch, updateMatch } from './game/src/match.js';
 import { closestStones, launchStone, makeStone } from './game/src/physics.js';
+import { stageShot } from './game/src/shots.js';
 
 const empty = createMatch(7);
 empty.stones = [];
@@ -29,4 +30,19 @@ for (let i = 0; i < 60 * 180 && match.phase !== 'matchOver'; i += 1) {
 assert.equal(match.phase, 'matchOver', 'a complete match reaches a win state');
 assert.ok(match.time < 120, 'the match finishes inside two minutes');
 assert.ok(launches >= 8, 'both ends include player throws');
-console.log(JSON.stringify({ ok: true, seconds: Number(match.time.toFixed(2)), launches, score: match.scores, winner: match.winner }));
+const shotA = stageShot('play', 23);
+const shotB = stageShot('play', 23);
+assert.deepEqual(shotA.stones, shotB.stones, 'the same seed reproduces the play frame');
+assert.notDeepEqual(stageShot('start', 23).stones, stageShot('end', 23).stones, 'shot frames are visibly different states');
+const ai = createMatch(5);
+startMatch(ai);
+ai.phase = 'aiThink';
+ai.turn = 1;
+ai.aiPlan = { kind: 'DRAW', aimX: HOUSE.x, power: 0.6, curl: 0 };
+ai.aiTimer = 0;
+ai.aiStage = -1;
+for (let i = 0; i < 120; i += 1) updateMatch(ai, STEP, -1);
+assert.equal(ai.phase, 'aiThink', 'AI waits through its readable planning units');
+for (let i = 0; i < 6; i += 1) updateMatch(ai, STEP, -1);
+assert.equal(ai.phase, 'sliding', 'AI launches after three 700 ms units');
+console.log(JSON.stringify({ ok: true, seconds: Number(match.time.toFixed(2)), launches, score: match.scores, winner: match.winner, aiMs: ai.aiTimer }));
