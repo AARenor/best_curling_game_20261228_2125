@@ -91,11 +91,19 @@ export function createRenderer(canvas) {
     ctx.strokeStyle = 'rgba(42, 105, 120, 0.46)'; ctx.lineWidth = 2; ctx.setLineDash([9, 11]);
     ctx.beginPath(); ctx.moveTo(SHEET.centerX, SHEET.top + 12); ctx.lineTo(SHEET.centerX, SHEET.bottom - 12); ctx.stroke();
     ctx.setLineDash([]);
+    text(ctx, 'CENTRE LINE', SHEET.centerX + 8, SHEET.bottom - 24, 8, '#3f6f79', 'left', MONO, 800);
     for (const y of [402, 500]) {
       ctx.strokeStyle = 'rgba(197, 75, 70, 0.70)'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(SHEET.left + 20, y); ctx.lineTo(SHEET.right - 20, y); ctx.stroke();
       text(ctx, 'HOG LINE', SHEET.left + 28, y - 12, 9, '#a34f50', 'left', MONO, 800);
     }
+    ctx.strokeStyle = 'rgba(42, 105, 120, 0.38)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(SHEET.left + 20, HOUSE.y); ctx.lineTo(SHEET.right - 20, HOUSE.y); ctx.stroke();
+    text(ctx, 'TEE LINE', SHEET.right - 28, HOUSE.y - 12, 9, '#3f6f79', 'right', MONO, 800);
+    const backY = HOUSE.y + HOUSE.radii[0] + 30;
+    ctx.strokeStyle = 'rgba(42, 105, 120, 0.30)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(SHEET.left + 20, backY); ctx.lineTo(SHEET.right - 20, backY); ctx.stroke();
+    text(ctx, 'BACK LINE', SHEET.right - 28, backY - 12, 9, '#3f6f79', 'right', MONO, 800);
     const rings = [
       [HOUSE.radii[0], '#4b9fb5'], [HOUSE.radii[1], '#f5faf4'],
       [HOUSE.radii[2], '#df7164'], [HOUSE.radii[3], '#f8fbf4'],
@@ -104,6 +112,9 @@ export function createRenderer(canvas) {
       ctx.beginPath(); ctx.arc(HOUSE.x, HOUSE.y, radius, 0, Math.PI * 2);
       ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = 'rgba(32,83,96,0.52)'; ctx.lineWidth = 2; ctx.stroke();
     }
+    text(ctx, '12 FT', HOUSE.x - HOUSE.radii[0] + 18, HOUSE.y + 16, 8, '#eaf6f4', 'left', MONO, 800);
+    text(ctx, '8 FT', HOUSE.x - HOUSE.radii[1] + 16, HOUSE.y + 16, 8, '#35616a', 'left', MONO, 800);
+    text(ctx, '4 FT', HOUSE.x - HOUSE.radii[2] + 14, HOUSE.y + 16, 8, '#fdf3ef', 'left', MONO, 800);
     ctx.strokeStyle = 'rgba(32,83,96,0.42)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(HOUSE.x - 12, HOUSE.y); ctx.lineTo(HOUSE.x + 12, HOUSE.y);
     ctx.moveTo(HOUSE.x, HOUSE.y - 12); ctx.lineTo(HOUSE.x, HOUSE.y + 12); ctx.stroke();
