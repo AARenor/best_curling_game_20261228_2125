@@ -116,7 +116,15 @@ export function createRenderer(canvas) {
     }
     for (const mark of state.brush) {
       const team = TEAMS[mark.team];
-      ctx.save(); ctx.globalAlpha = Math.max(0, mark.life) * 0.65; ctx.strokeStyle = team.color; ctx.lineWidth = 3;
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.globalAlpha = Math.max(0, mark.life) * 0.28; ctx.strokeStyle = team.pale; ctx.lineWidth = 6;
+      for (let i = -1; i <= 1; i += 1) {
+        ctx.beginPath();
+        ctx.moveTo(mark.x - 30, mark.y + 18 + i * 8);
+        ctx.quadraticCurveTo(mark.x, mark.y + 2 + i * 8, mark.x + 30, mark.y - 14 + i * 8);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = Math.max(0, mark.life) * 0.65; ctx.strokeStyle = team.color; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(mark.x - 12, mark.y + 4); ctx.lineTo(mark.x + 12, mark.y - 4); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(mark.x - 8, mark.y + 10); ctx.lineTo(mark.x + 14, mark.y + 2); ctx.stroke(); ctx.restore();
     }
@@ -198,10 +206,20 @@ export function createRenderer(canvas) {
       text(ctx, 'Closest stone to the button scores', 948, 432, 11, '#8fb5be');
     }
     text(ctx, 'THROW ' + Math.min(state.throwIndex + 1, MATCH.throwsPerEnd) + ' / ' + MATCH.throwsPerEnd, 948, 493, 11, '#a4c5cc', 'left', MONO, 700);
-    text(ctx, 'LAST END', 948, 522, 10, '#7da8b3', 'left', MONO, 700);
-    const last = state.lastEnd || state.history[state.history.length - 1];
-    text(ctx, last ? (last.points ? '+' + last.points + ' ' + TEAMS[last.scoringTeam].name : 'BLANK') : 'FIRST END', 1228, 522, 12, '#e6f8fa', 'right', MONO, 700);
-    ctx.strokeStyle = 'rgba(151,223,232,0.2)'; ctx.beginPath(); ctx.moveTo(932, 548); ctx.lineTo(1228, 548); ctx.stroke();
+    text(ctx, 'END BY END', 948, 510, 10, '#7da8b3', 'left', MONO, 700);
+    const history = state.history || [];
+    for (let team = 0; team < 2; team += 1) {
+      const y = 528 + team * 17;
+      text(ctx, TEAMS[team].short, 948, y, 9, TEAMS[team].color, 'left', MONO, 800);
+      for (let e = 1; e <= MATCH.ends; e += 1) {
+        const entry = history.find((h) => h.end === e);
+        const points = entry ? (entry.scoringTeam === team ? entry.points : 0) : null;
+        text(ctx, points === null ? '-' : String(points), 1016 + (e - 1) * 42, y, 11, points ? '#e9fbff' : '#5d8894', 'center', MONO, 700);
+      }
+    }
+    const last = state.lastEnd || history[history.length - 1];
+    text(ctx, last ? (last.points ? 'LAST END +' + last.points + ' ' + TEAMS[last.scoringTeam].short : 'LAST END BLANK') : 'FIRST END', 1228, 545, 9, '#8fb5be', 'right', MONO, 600);
+    ctx.strokeStyle = 'rgba(151,223,232,0.2)'; ctx.beginPath(); ctx.moveTo(932, 560); ctx.lineTo(1228, 560); ctx.stroke();
     text(ctx, 'MOUSE / ARROWS   AIM', 932, 572, 10, '#a4c5cc', 'left', MONO, 600);
     text(ctx, 'SPACE / CLICK   HOLD + RELEASE', 932, 592, 10, '#a4c5cc', 'left', MONO, 600);
     text(ctx, 'Q / E   CURL     F / SHIFT   SWEEP', 932, 612, 10, '#a4c5cc', 'left', MONO, 600);
