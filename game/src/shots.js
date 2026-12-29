@@ -1,16 +1,7 @@
 import { HOUSE, STEP, TEAMS } from './config.js';
 import { createRandom } from './random.js';
 import { addFloater, createMatch, showTitle, startMatch } from './match.js';
-import { allStonesRest, launchStone, makeStone, stepStones } from './physics.js';
-
-function settle(state, team, aimX, power, curl, aimY = HOUSE.y, kind = 'DRAW') {
-  launchStone(state, team, aimX, power, curl, aimY, kind);
-  for (let i = 0; i < 60 * 12 && !allStonesRest(state); i += 1) {
-    stepStones(state, STEP, -1);
-    state.events.length = 0;
-  }
-  state.activeStone = null;
-}
+import { launchStone, makeStone, stepStones } from './physics.js';
 
 function restingStone(state, team, number, x, y, curl) {
   const stone = makeStone(team, number, x, y);
@@ -53,15 +44,14 @@ export function stageShot(name, seed) {
     state.firstTeam = 1;
     state.history = [{ end: 1, scoringTeam: 1, points: 2 }];
     state.lastEnd = state.history[0];
-    const script = [
-      [1, HOUSE.x - 48, 0.58, 0.45, HOUSE.y + 10, 'DRAW'],
-      [0, HOUSE.x + 34, 0.62, -0.55, HOUSE.y - 10, 'DRAW'],
-      [1, HOUSE.x + 70, 0.78, -0.35, HOUSE.y - 20, 'TAKEOUT'],
-      [0, HOUSE.x - 70, 0.57, 0.65, HOUSE.y + 20, 'DRAW'],
-      [1, HOUSE.x + 4, 0.61, 0.25, HOUSE.y, 'DRAW'],
-    ];
-    for (const shot of script) settle(state, shot[0], shot[1] + jitter * 0.25, shot[2], shot[3], shot[4], shot[5]);
-    state.throwIndex = 5;
+    restingStone(state, 1, 1, HOUSE.x - 72 + jitter * 0.2, HOUSE.y - 42, 0.45);
+    restingStone(state, 0, 2, HOUSE.x + 38, HOUSE.y - 28 + jitter * 0.2, -0.55);
+    restingStone(state, 1, 3, HOUSE.x - 4, HOUSE.y - 82, 0.25);
+    restingStone(state, 0, 4, HOUSE.x - 34, HOUSE.y + 12, 0.65);
+    restingStone(state, 1, 5, HOUSE.x + 76, HOUSE.y - 52, -0.35);
+    restingStone(state, 0, 6, HOUSE.x + 18, HOUSE.y + 58, -0.2);
+    restingStone(state, 1, 7, HOUSE.x - 56, HOUSE.y + 44, 0.55);
+    state.throwIndex = 7;
     state.turn = 0;
     state.aimX = HOUSE.x + 64 + jitter;
     state.aimY = HOUSE.y + 12;
@@ -76,7 +66,7 @@ export function stageShot(name, seed) {
     state.message = 'SWEEPING - the brush bends the line';
     addFloater(state, 'SWEEP +CURL', HOUSE.x - 186, HOUSE.y + 96, 0, 23);
     addFloater(state, 'DRAW · 67%', HOUSE.x + 164, HOUSE.y + 112, 0, 20);
-    addFloater(state, 'END 2 · GLACIER STONE AWAY', HOUSE.x, HOUSE.y - 132, 0, 18);
+    addFloater(state, 'END 2 · GLACIER STONE AWAY', HOUSE.x, HOUSE.y - 150, 0, 18);
     return state;
   }
   state.end = 2; state.scores = [3, 2]; state.throwIndex = 8; state.hammer = 0;
