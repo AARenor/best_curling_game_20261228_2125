@@ -10,7 +10,7 @@ export function addFloater(state, text, x, y, team = 0, size = 24) {
 function demoStone(state, team, number, x, y, curl = 0) {
   const stone = makeStone(team, number, x, y);
   stone.curl = curl;
-  stone.trail = [{ x: x + 12, y: y + 84 }, { x: x + 5, y: y + 48 }, { x, y }];
+  stone.trail = [{ x: x + 14, y: y + 92 }, { x: x + 6, y: y + 48 }, { x, y }];
   state.stones.push(stone);
   return stone;
 }
@@ -25,13 +25,13 @@ export function showTitle(state) {
   state.winner = null;
   state.floaters = [];
   state.brush = [];
-  demoStone(state, 0, 1, HOUSE.x - 42, HOUSE.y + 18, -0.5);
-  demoStone(state, 1, 2, HOUSE.x + 38, HOUSE.y - 22, 0.6);
-  demoStone(state, 0, 3, HOUSE.x + 4, HOUSE.y + 62, -0.2);
-  demoStone(state, 1, 4, HOUSE.x - 76, HOUSE.y - 54, 0.4);
-  demoStone(state, 0, 5, HOUSE.x + 78, HOUSE.y + 40, 0.25);
-  demoStone(state, 1, 6, HOUSE.x - 10, HOUSE.y - 88, -0.35);
-  state.message = 'Two ends. Four stones each. Own the button.';
+  demoStone(state, 0, 1, HOUSE.x - 82, HOUSE.y + 28, -0.5);
+  demoStone(state, 1, 2, HOUSE.x + 72, HOUSE.y - 38, 0.6);
+  demoStone(state, 0, 3, HOUSE.x + 12, HOUSE.y + 82, -0.2);
+  demoStone(state, 1, 4, HOUSE.x - 104, HOUSE.y - 62, 0.4);
+  demoStone(state, 0, 5, HOUSE.x + 104, HOUSE.y + 48, 0.25);
+  demoStone(state, 1, 6, HOUSE.x - 12, HOUSE.y - 104, -0.35);
+  state.message = 'Two ends · four stones each · own the button';
 }
 
 export function createMatch(seed) {
@@ -41,7 +41,8 @@ export function createMatch(seed) {
     message: '', events: [], floaters: [], brush: [], aiPlan: null,
     aiTimer: 0, aiStage: -1, charge: 0, charging: false, aimX: HOUSE.x,
     aimY: HOUSE.y, curl: 0, shotKind: 'DRAW', summaryTimer: 0,
-    lastEnd: null, history: [], sweeping: false, lastImpact: 0 };
+    lastEnd: null, history: [], sweeping: false, lastImpact: 0, lastShot: null,
+    soundEvent: '' };
   showTitle(state);
   return state;
 }
@@ -66,7 +67,7 @@ export function beginEnd(state) {
   state.lastEnd = null;
   state.aimX = HOUSE.x;
   state.aimY = HOUSE.y;
-  state.message = state.turn === 0 ? TEAMS[0].name + ' to throw - aim, weight, release' : TEAMS[1].name + ' is reading the ice';
+  state.message = state.turn === 0 ? 'TIDELINE to throw · aim, weight, release' : 'SOLAR FLARE is reading the ice';
 }
 
 export function startMatch(state) {
@@ -80,14 +81,18 @@ export function startMatch(state) {
   state.brush = [];
   state.time = 0;
   state.shotKind = 'DRAW';
+  state.lastImpact = 0;
+  state.lastShot = null;
   beginEnd(state);
 }
 
 export function playerLaunch(state, power, aimX, curl, aimY = state.aimY, kind = state.shotKind) {
   if (state.phase !== 'aim' || state.turn !== 0) return false;
-  launchStone(state, 0, aimX, power, curl, aimY, kind);
+  const stone = launchStone(state, 0, aimX, power, curl, aimY, kind);
+  state.lastShot = { kind: stone.kind, power: stone.power, curl: stone.curl, aimX, aimY };
   state.charge = 0;
   state.charging = false;
+  state.soundEvent = 'throw';
   return true;
 }
 
@@ -97,7 +102,9 @@ function prepareTurn(state) {
   state.aiStage = -1;
   state.aiPlan = state.turn === 1 ? planAiShot(state) : null;
   state.phase = state.turn === 0 ? 'aim' : 'aiThink';
-  state.message = state.turn === 0 ? 'Your stone - choose draw or take-out' : TEAMS[1].name + ' is reading the ice';
+  state.charge = 0;
+  state.charging = false;
+  state.message = state.turn === 0 ? 'Your stone · choose draw or take-out' : 'SOLAR FLARE is reading the ice';
 }
 
 function houseStones(state) {
@@ -111,12 +118,15 @@ function finishMatch(state) {
   if (winner < 0) {
     const blue = closest.find((entry) => entry.stone.team === 0);
     const red = closest.find((entry) => entry.stone.team === 1);
-    if (blue && red) winner = blue.distance <= red.distance ? 0 : 1;
+    if (blue && !red) winner = 0;
+    else if (red && !blue) winner = 1;
+    else if (blue && red) winner = blue.distance <= red.distance ? 0 : 1;
     else winner = state.hammer;
   }
   state.winner = winner;
   state.phase = 'matchOver';
   state.message = TEAMS[winner].name + ' wins the match';
+  state.soundEvent = 'win';
   addFloater(state, TEAMS[winner].name + ' WINS', HOUSE.x, HOUSE.y - 12, winner, 34);
 }
 
@@ -142,7 +152,7 @@ function scoreEnd(state) {
   if (points > 0) state.hammer = 1 - scoringTeam;
   state.phase = 'endSummary';
   state.summaryTimer = 0;
-  state.message = 'End ' + state.end + ' complete - next end coming up';
+  state.message = 'End ' + state.end + ' complete · next end coming up';
 }
 
 function finishThrow(state) {
@@ -156,6 +166,7 @@ function processEvents(state) {
   for (const event of state.events) {
     if (event.type === 'impact') {
       state.lastImpact = event.amount;
+      state.soundEvent = 'hit';
       addFloater(state, 'HIT -' + event.amount, event.x, event.y - 20, event.team, 22);
     } else if (event.type === 'out') addFloater(state, 'OUT', event.x, event.y, event.team, 22);
   }
@@ -168,7 +179,7 @@ export function updateMatch(state, dt, sweepingTeam = -1) {
   state.floaters = state.floaters.filter((floater) => floater.life > 0);
   for (const mark of state.brush) mark.life -= dt * 1.5;
   state.brush = state.brush.filter((mark) => mark.life > 0);
-  if (state.phase === 'aim' && state.charging) state.charge = Math.min(1, state.charge + dt * 0.72);
+  if (state.phase === 'aim' && state.charging) state.charge = Math.min(1, state.charge + dt * 0.82);
   if (state.phase === 'aiThink') {
     state.aiTimer += dt * 1000;
     const stage = Math.min(2, Math.floor(state.aiTimer / MATCH.aiUnitMs));
@@ -178,7 +189,9 @@ export function updateMatch(state, dt, sweepingTeam = -1) {
     }
     if (state.aiTimer >= MATCH.aiUnitMs * 3 && state.aiPlan) {
       const plan = state.aiPlan;
-      launchStone(state, 1, plan.aimX, plan.power, plan.curl, plan.aimY, plan.kind);
+      const stone = launchStone(state, 1, plan.aimX, plan.power, plan.curl, plan.aimY, plan.kind);
+      state.lastShot = { kind: stone.kind, power: stone.power, curl: stone.curl, aimX: plan.aimX, aimY: plan.aimY };
+      state.soundEvent = 'throw';
       addFloater(state, (plan.kind === 'TAKEOUT' ? 'HIT -' : 'DRAW +') + plan.projected,
         plan.aimX, HOUSE.y + 86, 1, 25);
     }

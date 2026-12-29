@@ -1,4 +1,5 @@
 import { FONT, HOUSE, MATCH, MONO, SHEET, STONE_RADIUS, TEAMS, HEIGHT, WIDTH } from './config.js';
+import { closestStones } from './physics.js';
 
 function rounded(ctx, x, y, w, h, r) {
   const radius = Math.min(r, w / 2, h / 2);
@@ -16,26 +17,34 @@ function text(ctx, value, x, y, size, color, align = 'left', font = FONT, weight
   ctx.font = weight + ' ' + size + 'px ' + font;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
-  ctx.fillText(value, x, y);
+  ctx.fillText(String(value), x, y);
 }
 
-function panel(ctx, x, y, w, h, fill = 'rgba(8, 27, 40, 0.88)', stroke = 'rgba(151, 223, 232, 0.22)') {
+function panel(ctx, x, y, w, h, fill = 'rgba(7, 25, 34, 0.92)', stroke = 'rgba(134, 213, 215, 0.24)') {
   rounded(ctx, x, y, w, h, 14);
   ctx.fillStyle = fill; ctx.fill();
   ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke();
 }
 
-function rule(ctx, x1, y1, x2, y2, color = 'rgba(151,223,232,0.2)') {
+function rule(ctx, x1, y1, x2, y2, color = 'rgba(134,213,215,0.20)') {
   ctx.strokeStyle = color; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
 }
 
+function meter(ctx, x, y, w, value, color, label, valueLabel) {
+  text(ctx, label, x, y - 15, 10, '#8fb8bd', 'left', MONO, 700);
+  text(ctx, valueLabel, x + w, y - 15, 11, '#e9fbf7', 'right', MONO, 800);
+  rounded(ctx, x, y, w, 10, 5); ctx.fillStyle = '#173b45'; ctx.fill();
+  const fill = Math.max(0, Math.min(1, value));
+  if (fill > 0.01) { rounded(ctx, x, y, Math.max(8, w * fill), 10, 5); ctx.fillStyle = color; ctx.fill(); }
+}
+
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
-  const pebbles = Array.from({ length: 170 }, (_, i) => ({
-    x: SHEET.left + 18 + ((i * 73) % (SHEET.right - SHEET.left - 36)),
-    y: SHEET.top + 20 + ((i * 137) % (SHEET.bottom - SHEET.top - 40)),
-    r: 0.5 + (i % 3) * 0.35,
+  const pebbles = Array.from({ length: 260 }, (_, i) => ({
+    x: SHEET.left + 16 + ((i * 83) % (SHEET.right - SHEET.left - 32)),
+    y: SHEET.top + 18 + ((i * 137) % (SHEET.bottom - SHEET.top - 36)),
+    r: 0.45 + (i % 4) * 0.28,
   }));
 
   function resize() {
@@ -46,223 +55,202 @@ export function createRenderer(canvas) {
 
   function background(state) {
     const gradient = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
-    gradient.addColorStop(0, '#06121f'); gradient.addColorStop(0.55, '#0b2432'); gradient.addColorStop(1, '#071522');
+    gradient.addColorStop(0, '#06131d'); gradient.addColorStop(0.52, '#0b2630'); gradient.addColorStop(1, '#07151f');
     ctx.fillStyle = gradient; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    ctx.save(); ctx.globalAlpha = 0.12;
-    for (let i = 0; i < 7; i += 1) {
-      ctx.strokeStyle = i % 2 ? '#2b8c9b' : '#35516f'; ctx.lineWidth = 28;
-      ctx.beginPath(); ctx.moveTo(-100 + i * 210, 720); ctx.lineTo(280 + i * 210, 0); ctx.stroke();
+    ctx.save(); ctx.globalAlpha = 0.17; ctx.lineWidth = 34;
+    for (let i = 0; i < 5; i += 1) {
+      ctx.strokeStyle = i % 2 ? '#1a8f92' : '#274d68';
+      ctx.beginPath(); ctx.moveTo(-160 + i * 290, 760);
+      ctx.bezierCurveTo(80 + i * 230, 540, 280 + i * 180, 260, 420 + i * 220, -40); ctx.stroke();
     }
     ctx.restore();
-    text(ctx, 'FROSTLINE', 26, 31, 24, '#e9fbff', 'left', FONT, 900);
-    text(ctx, 'BLACK ICE CURLING CLUB', 26, 54, 10, '#78a9b5', 'left', MONO, 700);
-    text(ctx, 'EXHIBITION MATCH  /  SEED ' + String(state.seed), 1254, 34, 11, '#8bb8c2', 'right', MONO, 500);
-    text(ctx, 'DRAW THE LINE · SWEEP THE CURL · OWN THE BUTTON', 1254, 54, 9, '#5f929f', 'right', MONO, 600);
+    text(ctx, 'NORTHSTAR', 24, 31, 25, '#e9fbf7', 'left', FONT, 900);
+    text(ctx, 'BUTTON THEORY  /  ORIGINAL ICE LAB', 25, 55, 10, '#79b6ba', 'left', MONO, 700);
+    text(ctx, 'OFFLINE EXHIBITION  ·  SEED ' + String(state.seed), 1256, 32, 11, '#9ac6c8', 'right', MONO, 600);
+    text(ctx, 'READ THE ICE  ·  CHOOSE THE WEIGHT  ·  SWEEP THE LINE', 1256, 54, 9, '#6b9da5', 'right', MONO, 600);
   }
 
   function sheet() {
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 12;
-    rounded(ctx, SHEET.left - 12, SHEET.top - 10, SHEET.right - SHEET.left + 24, SHEET.bottom - SHEET.top + 22, 18);
-    ctx.fillStyle = '#020b12'; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.58)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 12;
+    rounded(ctx, SHEET.left - 10, SHEET.top - 9, SHEET.right - SHEET.left + 20, SHEET.bottom - SHEET.top + 20, 17);
+    ctx.fillStyle = '#020b11'; ctx.fill(); ctx.restore();
     const ice = ctx.createLinearGradient(SHEET.left, SHEET.top, SHEET.right, SHEET.bottom);
-    ice.addColorStop(0, '#b9e2e5'); ice.addColorStop(0.45, '#d9f0ed'); ice.addColorStop(1, '#9fcbd2');
+    ice.addColorStop(0, '#b9dde0'); ice.addColorStop(0.48, '#e2f2ed'); ice.addColorStop(1, '#a8d2d5');
     rounded(ctx, SHEET.left, SHEET.top, SHEET.right - SHEET.left, SHEET.bottom - SHEET.top, 10);
-    ctx.fillStyle = ice; ctx.fill();
-    ctx.strokeStyle = '#6b9eaa'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = ice; ctx.fill(); ctx.strokeStyle = '#6b9fa9'; ctx.lineWidth = 3; ctx.stroke();
     ctx.save(); rounded(ctx, SHEET.left, SHEET.top, SHEET.right - SHEET.left, SHEET.bottom - SHEET.top, 10); ctx.clip();
     for (const pebble of pebbles) {
-      ctx.globalAlpha = 0.18; ctx.fillStyle = '#4d8e9b';
+      ctx.globalAlpha = 0.16; ctx.fillStyle = '#3d8591';
       ctx.beginPath(); ctx.arc(pebble.x, pebble.y, pebble.r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = 'rgba(45, 111, 128, 0.38)'; ctx.lineWidth = 2; ctx.setLineDash([10, 12]);
+    ctx.strokeStyle = 'rgba(40, 110, 125, 0.28)'; ctx.lineWidth = 1;
+    for (const x of [SHEET.centerX - 116, SHEET.centerX + 116]) {
+      ctx.beginPath(); ctx.moveTo(x, SHEET.top + 12); ctx.lineTo(x, SHEET.bottom - 12); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(42, 105, 120, 0.46)'; ctx.lineWidth = 2; ctx.setLineDash([9, 11]);
     ctx.beginPath(); ctx.moveTo(SHEET.centerX, SHEET.top + 12); ctx.lineTo(SHEET.centerX, SHEET.bottom - 12); ctx.stroke();
     ctx.setLineDash([]);
-    for (const y of [365, 486]) {
-      ctx.strokeStyle = 'rgba(202, 78, 78, 0.62)'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(SHEET.left + 10, y); ctx.lineTo(SHEET.right - 10, y); ctx.stroke();
-      text(ctx, 'HOG LINE', SHEET.left + 18, y - 12, 9, '#8b5c61', 'left', MONO, 700);
+    for (const y of [402, 500]) {
+      ctx.strokeStyle = 'rgba(197, 75, 70, 0.70)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(SHEET.left + 20, y); ctx.lineTo(SHEET.right - 20, y); ctx.stroke();
+      text(ctx, 'HOG LINE', SHEET.left + 28, y - 12, 9, '#a34f50', 'left', MONO, 800);
     }
-    ctx.strokeStyle = 'rgba(255,255,255,0.52)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(SHEET.left + 14, SHEET.bottom - 42); ctx.lineTo(SHEET.right - 14, SHEET.bottom - 42); ctx.stroke();
+    const rings = [
+      [HOUSE.radii[0], '#4b9fb5'], [HOUSE.radii[1], '#f5faf4'],
+      [HOUSE.radii[2], '#df7164'], [HOUSE.radii[3], '#f8fbf4'],
+    ];
+    for (const [radius, color] of rings) {
+      ctx.beginPath(); ctx.arc(HOUSE.x, HOUSE.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = 'rgba(32,83,96,0.52)'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(32,83,96,0.42)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(HOUSE.x - 12, HOUSE.y); ctx.lineTo(HOUSE.x + 12, HOUSE.y);
+    ctx.moveTo(HOUSE.x, HOUSE.y - 12); ctx.lineTo(HOUSE.x, HOUSE.y + 12); ctx.stroke();
+    ctx.beginPath(); ctx.arc(HOUSE.x, HOUSE.y, 7, 0, Math.PI * 2); ctx.fillStyle = '#173b45'; ctx.fill();
+    text(ctx, 'HOUSE  /  12 FT', HOUSE.x, HOUSE.y - HOUSE.radii[0] + 18, 10, '#e9fbf7', 'center', MONO, 800);
+    text(ctx, 'BUTTON', HOUSE.x, HOUSE.y + 22, 9, '#35616a', 'center', MONO, 800);
+    rounded(ctx, SHEET.centerX - 48, SHEET.hackY - 5, 34, 10, 3); ctx.fillStyle = TEAMS[0].dark; ctx.fill();
+    rounded(ctx, SHEET.centerX + 14, SHEET.hackY - 5, 34, 10, 3); ctx.fillStyle = TEAMS[1].dark; ctx.fill();
+    text(ctx, 'HACK', SHEET.centerX, SHEET.hackY + 24, 10, '#46717a', 'center', MONO, 800);
     ctx.restore();
-    drawHouse();
-    ctx.fillStyle = '#174d63'; rounded(ctx, SHEET.centerX - 42, SHEET.hackY + 20, 34, 12, 3); ctx.fill();
-    ctx.fillStyle = '#9e4747'; rounded(ctx, SHEET.centerX + 8, SHEET.hackY + 20, 34, 12, 3); ctx.fill();
-    text(ctx, 'HACK', SHEET.centerX, SHEET.hackY + 48, 10, '#336371', 'center', MONO, 700);
-    text(ctx, 'TOP DOWN / 42 M SHEET', SHEET.centerX, SHEET.top + 20, 10, '#4c7d88', 'center', MONO, 600);
-  }
-
-  function drawHouse() {
-    const radii = HOUSE.radii.concat([10]);
-    const colors = ['#3b9bb2', '#f4f5e9', '#c85e64', '#f4f5e9', '#e9c46a'];
-    for (let i = 0; i < radii.length; i += 1) {
-      ctx.beginPath(); ctx.arc(HOUSE.x, HOUSE.y, radii[i], 0, Math.PI * 2);
-      ctx.fillStyle = colors[i]; ctx.globalAlpha = i === 4 ? 0.95 : 0.76; ctx.fill();
-      ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(33, 83, 98, 0.58)'; ctx.lineWidth = 2; ctx.stroke();
-    }
-    ctx.beginPath(); ctx.arc(HOUSE.x, HOUSE.y, 4, 0, Math.PI * 2); ctx.fillStyle = '#263f4b'; ctx.fill();
-    text(ctx, 'HOUSE', HOUSE.x, HOUSE.y - 143, 11, '#386b78', 'center', MONO, 800);
-    text(ctx, 'BUTTON', HOUSE.x, HOUSE.y + 145, 10, '#386b78', 'center', MONO, 700);
   }
 
   function trails(state) {
-    for (const item of state.stones) {
-      if (item.trail.length < 2) continue;
-      const team = TEAMS[item.team];
-      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = team.color; ctx.globalAlpha = 0.24; ctx.lineWidth = 13; ctx.setLineDash([3, 13]);
-      ctx.beginPath(); ctx.moveTo(item.trail[0].x, item.trail[0].y);
-      for (const point of item.trail.slice(1)) ctx.lineTo(point.x, point.y);
-      ctx.stroke();
-      ctx.globalAlpha = 0.72; ctx.lineWidth = 2; ctx.setLineDash([2, 9]); ctx.strokeStyle = team.pale; ctx.stroke();
-      ctx.restore();
+    for (const stone of state.stones) {
+      if (stone.trail.length < 2) continue;
+      const team = TEAMS[stone.team];
+      ctx.save(); ctx.globalAlpha = stone === state.activeStone ? 0.58 : 0.20;
+      ctx.strokeStyle = team.color; ctx.lineWidth = stone === state.activeStone ? 4 : 2;
+      ctx.setLineDash(stone === state.activeStone ? [3, 7] : [2, 9]);
+      ctx.beginPath(); ctx.moveTo(stone.trail[0].x, stone.trail[0].y);
+      for (const point of stone.trail.slice(1)) ctx.lineTo(point.x, point.y);
+      ctx.stroke(); ctx.restore();
     }
     for (const mark of state.brush) {
-      const team = TEAMS[mark.team];
-      ctx.save(); ctx.lineCap = 'round';
-      ctx.globalAlpha = Math.max(0, mark.life) * 0.30; ctx.strokeStyle = team.pale; ctx.lineWidth = 6;
-      for (let i = -1; i <= 1; i += 1) {
-        ctx.beginPath();
-        ctx.moveTo(mark.x - 30, mark.y + 18 + i * 8);
-        ctx.quadraticCurveTo(mark.x, mark.y + 2 + i * 8, mark.x + 30, mark.y - 14 + i * 8);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = Math.max(0, mark.life) * 0.68; ctx.strokeStyle = team.color; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(mark.x - 12, mark.y + 4); ctx.lineTo(mark.x + 12, mark.y - 4); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(mark.x - 8, mark.y + 10); ctx.lineTo(mark.x + 14, mark.y + 2); ctx.stroke();
-      ctx.restore();
+      const team = TEAMS[mark.team] || TEAMS[0];
+      ctx.save(); ctx.translate(mark.x, mark.y); ctx.rotate(mark.angle || 0);
+      ctx.globalAlpha = Math.max(0, Math.min(0.72, mark.life * 0.72));
+      ctx.strokeStyle = team.color; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-13, -5); ctx.lineTo(12, 5); ctx.moveTo(-11, 5); ctx.lineTo(13, -5); ctx.stroke();
+      ctx.strokeStyle = '#f4ffff'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(-15, -8); ctx.lineTo(14, 8); ctx.stroke(); ctx.restore();
     }
-  }
-
-  function stone(item) {
-    if (!item.active) return;
-    const team = TEAMS[item.team];
-    const radius = STONE_RADIUS + 2;
-    ctx.save(); ctx.translate(item.x, item.y);
-    if (!item.resting) { ctx.shadowColor = team.color; ctx.shadowBlur = 22; }
-    else { ctx.shadowColor = 'rgba(0,0,0,0.38)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 5; }
-    const granite = ctx.createRadialGradient(-5, -7, 2, 0, 0, radius);
-    granite.addColorStop(0, '#f4f7f5'); granite.addColorStop(0.35, '#aebdc0'); granite.addColorStop(1, '#3c515b');
-    ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.fillStyle = granite; ctx.fill();
-    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-    ctx.lineWidth = 5; ctx.strokeStyle = team.color; ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, radius - 7, 0, Math.PI * 2); ctx.fillStyle = team.dark; ctx.globalAlpha = 0.74; ctx.fill(); ctx.globalAlpha = 1;
-    rounded(ctx, -7, -5, 14, 10, 4); ctx.fillStyle = team.pale; ctx.fill();
-    ctx.beginPath(); ctx.arc(0, -7, 4, Math.PI, 0); ctx.strokeStyle = team.pale; ctx.lineWidth = 3; ctx.stroke();
-    text(ctx, String(item.number), 0, 1, 9, '#102c3a', 'center', MONO, 800);
-    ctx.restore();
   }
 
   function aimGuide(state) {
-    if (state.phase !== 'aim') return;
-    const team = TEAMS[0];
-    const targetY = state.aimY ?? HOUSE.y;
-    const startX = SHEET.centerX - 12;
-    const startY = SHEET.hackY;
-    const bend = state.curl * 76;
-    ctx.save(); ctx.strokeStyle = team.color; ctx.lineWidth = 3; ctx.setLineDash([9, 9]); ctx.globalAlpha = 0.88;
-    ctx.beginPath(); ctx.moveTo(startX, startY);
-    ctx.quadraticCurveTo((startX + state.aimX) / 2 + bend, (startY + targetY) / 2, state.aimX, targetY); ctx.stroke();
-    ctx.setLineDash([]); ctx.beginPath(); ctx.arc(state.aimX, targetY, 22 + state.charge * 12, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(state.aimX - 8, targetY); ctx.lineTo(state.aimX + 8, targetY);
-    ctx.moveTo(state.aimX, targetY - 8); ctx.lineTo(state.aimX, targetY + 8); ctx.stroke();
-    ctx.restore();
-    text(ctx, state.shotKind + ' TARGET', state.aimX, targetY - 32, 10, '#176276', 'center', MONO, 800);
-    panel(ctx, 250, 625, 580, 58, 'rgba(5, 25, 37, 0.92)', team.color);
-    text(ctx, 'WEIGHT', 268, 642, 10, '#9fc4cd', 'left', MONO, 700);
-    rounded(ctx, 346, 636, 264, 14, 7); ctx.fillStyle = '#183b49'; ctx.fill();
-    rounded(ctx, 346, 636, Math.max(8, 264 * state.charge), 14, 7); ctx.fillStyle = team.color; ctx.fill();
-    text(ctx, Math.round(state.charge * 100) + '%', 632, 643, 13, team.pale, 'right', MONO, 800);
-    text(ctx, 'CURL ' + (state.curl >= 0 ? '+' : '') + state.curl.toFixed(1) + '  /  Q E', 268, 665, 11, '#b5d8de', 'left', MONO, 600);
-    text(ctx, 'HOLD SPACE OR MOUSE · RELEASE TO THROW', 812, 665, 10, '#b5d8de', 'right', MONO, 600);
+    if (state.phase === 'title' || state.phase === 'matchOver') return;
+    const active = state.activeStone;
+    if (active && state.phase === 'sliding') {
+      const speed = Math.hypot(active.vx, active.vy) || 1;
+      const length = 92;
+      ctx.save(); ctx.strokeStyle = TEAMS[active.team].color; ctx.globalAlpha = 0.65; ctx.lineWidth = 2; ctx.setLineDash([4, 8]);
+      ctx.beginPath(); ctx.moveTo(active.x, active.y); ctx.lineTo(active.x + active.vx / speed * length, active.y + active.vy / speed * length); ctx.stroke(); ctx.restore();
+      return;
+    }
+    const plan = state.aiPlan;
+    const targetX = plan ? plan.aimX : state.aimX;
+    const targetY = plan ? plan.aimY : state.aimY;
+    const team = plan ? TEAMS[1] : TEAMS[0];
+    ctx.save(); ctx.strokeStyle = team.color; ctx.globalAlpha = 0.72; ctx.lineWidth = 2; ctx.setLineDash([5, 9]);
+    ctx.beginPath(); ctx.moveTo(SHEET.centerX, SHEET.hackY - 12); ctx.lineTo(targetX, targetY); ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(targetX, targetY, 23, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(targetX, targetY, 5, 0, Math.PI * 2); ctx.fillStyle = team.color; ctx.fill(); ctx.restore();
+    text(ctx, plan ? 'AI LINE' : (state.shotKind === 'TAKEOUT' ? 'TAKE-OUT LINE' : 'DRAW LINE'), targetX, targetY - 34, 10, team.dark, 'center', MONO, 800);
   }
 
-  function phaseName(state) {
-    if (state.phase === 'aim') return 'YOUR DELIVERY';
-    if (state.phase === 'aiThink') return TEAMS[1].name + ' THINKING';
-    if (state.phase === 'sliding') return 'STONE IN MOTION';
-    if (state.phase === 'endSummary') return 'END COMPLETE';
-    if (state.phase === 'matchOver') return 'MATCH COMPLETE';
-    return 'WELCOME TO THE CLUB';
+  function stone(item, active) {
+    const team = TEAMS[item.team];
+    ctx.save(); ctx.translate(item.x, item.y);
+    if (!item.active) ctx.globalAlpha = 0.28;
+    ctx.fillStyle = 'rgba(13,43,50,0.28)'; ctx.beginPath(); ctx.ellipse(3, 8, STONE_RADIUS + 5, STONE_RADIUS * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+    if (active) { ctx.shadowColor = team.color; ctx.shadowBlur = 22; }
+    ctx.beginPath(); ctx.arc(0, 0, STONE_RADIUS + 4, 0, Math.PI * 2); ctx.fillStyle = team.color; ctx.fill();
+    ctx.shadowBlur = 0;
+    const granite = ctx.createRadialGradient(-7, -9, 2, 0, 0, STONE_RADIUS);
+    granite.addColorStop(0, '#f2f5ef'); granite.addColorStop(0.38, '#aebbb7'); granite.addColorStop(1, '#465b5e');
+    ctx.beginPath(); ctx.arc(0, 0, STONE_RADIUS, 0, Math.PI * 2); ctx.fillStyle = granite; ctx.fill();
+    ctx.strokeStyle = team.dark; ctx.lineWidth = 2; ctx.stroke();
+    rounded(ctx, -9, -8, 18, 12, 4); ctx.fillStyle = team.dark; ctx.fill();
+    rounded(ctx, -6, -6, 12, 7, 3); ctx.fillStyle = team.pale; ctx.fill();
+    text(ctx, item.number, 0, 10, 10, '#f4ffff', 'center', MONO, 900);
+    ctx.restore();
+  }
+
+  function endPoints(state, team, end) {
+    const row = state.history.find((item) => item.end === end && item.scoringTeam === team);
+    return row ? row.points : '–';
   }
 
   function hud(state) {
-    panel(ctx, 890, 82, 360, 548);
-    text(ctx, 'MATCH CENTRE', 912, 108, 12, '#8fc4ce', 'left', MONO, 800);
-    text(ctx, 'END ' + state.end + ' / ' + MATCH.ends, 1228, 108, 12, '#e6f8fa', 'right', MONO, 700);
-    rule(ctx, 912, 128, 1228, 128);
-    for (let team = 0; team < 2; team += 1) {
-      const y = 158 + team * 72;
-      ctx.beginPath(); ctx.arc(924, y, 8, 0, Math.PI * 2); ctx.fillStyle = TEAMS[team].color; ctx.fill();
-      text(ctx, TEAMS[team].name, 944, y - 8, 15, TEAMS[team].pale, 'left', FONT, 800);
-      text(ctx, team === state.turn && state.phase !== 'matchOver' ? 'TO THROW' : 'CLUB TEAM', 944, y + 13, 9, '#7da8b3', 'left', MONO, 600);
-      text(ctx, String(state.scores[team]), 1218, y, 38, TEAMS[team].color, 'right', MONO, 800);
+    panel(ctx, 20, 88, 238, 568);
+    text(ctx, 'MATCH CENTRE', 36, 114, 12, '#a7d4d3', 'left', MONO, 800);
+    text(ctx, 'END ' + state.end + ' / ' + MATCH.ends, 242, 114, 11, '#e9c46a', 'right', MONO, 800);
+    for (let i = 0; i < 2; i += 1) {
+      const y = 164 + i * 62; const team = TEAMS[i];
+      ctx.beginPath(); ctx.arc(43, y, 7, 0, Math.PI * 2); ctx.fillStyle = team.color; ctx.fill();
+      text(ctx, team.name, 60, y - 8, 13, '#e9fbf7', 'left', FONT, 800);
+      text(ctx, i === 0 ? 'YOU' : 'AI CLUB', 60, y + 12, 9, '#7da8b0', 'left', MONO, 600);
+      text(ctx, state.scores[i], 240, y, 32, team.color, 'right', MONO, 900);
     }
-    panel(ctx, 912, 292, 316, 42, 'rgba(27, 63, 73, 0.72)', 'rgba(233,196,106,0.5)');
-    text(ctx, 'HAMMER', 926, 313, 10, '#e9c46a', 'left', MONO, 800);
-    text(ctx, TEAMS[state.hammer].name + ' / LAST STONE', 1214, 313, 11, '#fff3c4', 'right', MONO, 700);
-    panel(ctx, 912, 352, 316, 122, 'rgba(14, 43, 55, 0.82)');
-    text(ctx, phaseName(state), 928, 374, 13, '#e9fbff', 'left', MONO, 800);
-    if (state.phase === 'aiThink' && state.aiPlan) {
-      text(ctx, state.aiPlan.kind + ' · projected -' + state.aiPlan.projected, 928, 399, 11, TEAMS[1].pale, 'left', MONO, 700);
-      text(ctx, state.aiPlan.note.slice(0, 30), 928, 418, 10, '#a4c5cc');
-      for (let i = 0; i < 3; i += 1) {
-        rounded(ctx, 928 + i * 96, 437, 82, 10, 5); ctx.fillStyle = i <= state.aiStage ? TEAMS[1].color : '#284b57'; ctx.fill();
-        text(ctx, ['READ', 'LINE', 'WEIGHT'][i], 969 + i * 96, 460, 8, '#8fb5be', 'center', MONO, 700);
-      }
-    } else if (state.phase === 'sliding') {
-      text(ctx, state.sweeping ? 'SWEEPING · +CURL / -DRAG' : 'HOLD F OR SHIFT TO SWEEP', 928, 403, 11, TEAMS[state.turn].pale, 'left', MONO, 700);
-      text(ctx, state.lastImpact ? 'LAST IMPACT  -' + state.lastImpact : 'Friction, curl and take-outs are live', 928, 432, 11, state.lastImpact ? '#ffb09a' : '#a4c5cc', 'left', MONO, state.lastImpact ? 800 : 500);
-      text(ctx, state.shotKind + ' WEIGHT · ' + (state.activeStone ? Math.round(Math.hypot(state.activeStone.vx, state.activeStone.vy)) : 0) + ' PX/S', 928, 454, 10, '#8fb5be', 'left', MONO, 600);
-    } else {
-      text(ctx, state.message.slice(0, 34), 928, 403, 11, '#c2e0e5');
-      text(ctx, 'Closest stone in the house scores', 928, 432, 11, '#8fb5be');
+    rule(ctx, 36, 272, 242, 272);
+    text(ctx, 'END BY END', 36, 296, 10, '#8fb8bd', 'left', MONO, 800);
+    text(ctx, 'E1', 132, 324, 10, '#8fb8bd', 'center', MONO, 700);
+    text(ctx, 'E2', 174, 324, 10, '#8fb8bd', 'center', MONO, 700);
+    text(ctx, 'TOTAL', 230, 324, 10, '#8fb8bd', 'right', MONO, 700);
+    for (let i = 0; i < 2; i += 1) {
+      const y = 352 + i * 28;
+      text(ctx, TEAMS[i].short, 36, y, 11, TEAMS[i].color, 'left', MONO, 800);
+      text(ctx, endPoints(state, i, 1), 132, y, 12, '#e9fbf7', 'center', MONO, 700);
+      text(ctx, endPoints(state, i, 2), 174, y, 12, '#e9fbf7', 'center', MONO, 700);
+      text(ctx, state.scores[i], 230, y, 12, '#e9fbf7', 'right', MONO, 800);
     }
-    text(ctx, 'THROW ' + Math.min(state.throwIndex + 1, MATCH.throwsPerEnd) + ' / ' + MATCH.throwsPerEnd, 928, 493, 11, '#a4c5cc', 'left', MONO, 700);
-    text(ctx, 'END BY END', 928, 510, 10, '#7da8b3', 'left', MONO, 700);
-    const history = state.history || [];
-    for (let team = 0; team < 2; team += 1) {
-      const y = 528 + team * 17;
-      text(ctx, TEAMS[team].short, 928, y, 9, TEAMS[team].color, 'left', MONO, 800);
-      for (let e = 1; e <= MATCH.ends; e += 1) {
-        const entry = history.find((h) => h.end === e);
-        const points = entry ? (entry.scoringTeam === team ? entry.points : 0) : null;
-        text(ctx, points === null ? '-' : String(points), 1000 + (e - 1) * 42, y, 11, points ? '#e9fbff' : '#5d8894', 'center', MONO, 700);
-      }
-    }
-    const last = state.lastEnd || history[history.length - 1];
-    text(ctx, last ? (last.points ? 'LAST END +' + last.points + ' ' + TEAMS[last.scoringTeam].short : 'LAST END BLANK') : 'FIRST END', 1228, 545, 9, '#8fb5be', 'right', MONO, 600);
-    rule(ctx, 912, 560, 1228, 560);
-    text(ctx, '1 / 2   DRAW / TAKE-OUT', 912, 576, 10, '#e9c46a', 'left', MONO, 700);
-    text(ctx, 'MOUSE / ARROWS   AIM', 912, 594, 10, '#a4c5cc', 'left', MONO, 600);
-    text(ctx, 'SPACE / CLICK   HOLD + RELEASE', 912, 612, 10, '#a4c5cc', 'left', MONO, 600);
-  }
+    rounded(ctx, 36, 414, 206, 72, 10); ctx.fillStyle = 'rgba(233,196,106,0.10)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(233,196,106,0.45)'; ctx.stroke();
+    text(ctx, 'HAMMER  /  LAST STONE', 48, 434, 10, '#e9c46a', 'left', MONO, 800);
+    text(ctx, TEAMS[state.hammer].name, 48, 460, 15, '#f5e4ad', 'left', FONT, 800);
+    text(ctx, state.phase === 'matchOver' ? 'FINAL WHISTLE' : 'advantage in play', 48, 477, 9, '#a9b9ad', 'left', MONO, 500);
+    const closest = closestStones(state)[0];
+    text(ctx, 'CLOSEST TO BUTTON', 36, 516, 10, '#8fb8bd', 'left', MONO, 800);
+    text(ctx, closest ? TEAMS[closest.stone.team].short + '  ·  ' + Math.round(closest.distance) + ' PX' : 'NO STONE IN PLAY', 36, 540, 13, closest ? TEAMS[closest.stone.team].color : '#8fb8bd', 'left', MONO, 800);
+    text(ctx, 'One point for each stone', 36, 584, 10, '#b4d0d0');
+    text(ctx, 'closer than the rival.', 36, 601, 10, '#b4d0d0');
+    text(ctx, 'SEED', 36, 632, 9, '#729da5', 'left', MONO, 700);
+    text(ctx, String(state.seed), 242, 632, 11, '#e9fbf7', 'right', MONO, 700);
 
-  function brief(state) {
-    panel(ctx, 22, 100, 150, 472, 'rgba(8, 27, 40, 0.78)');
-    text(ctx, 'SHOT PLAN', 36, 126, 12, '#8fc4ce', 'left', MONO, 800);
-    const drawActive = state.shotKind !== 'TAKEOUT';
-    panel(ctx, 34, 148, 126, 42, drawActive ? 'rgba(40, 133, 158, 0.72)' : 'rgba(14, 43, 55, 0.82)', drawActive ? TEAMS[0].color : 'rgba(151,223,232,0.18)');
-    text(ctx, '1  DRAW', 46, 169, 13, drawActive ? '#e9fbff' : '#8fb5be', 'left', MONO, 800);
-    panel(ctx, 34, 200, 126, 42, !drawActive ? 'rgba(158, 83, 65, 0.72)' : 'rgba(14, 43, 55, 0.82)', !drawActive ? TEAMS[1].color : 'rgba(151,223,232,0.18)');
-    text(ctx, '2  TAKE-OUT', 46, 221, 12, !drawActive ? '#fff0e8' : '#8fb5be', 'left', MONO, 800);
-    text(ctx, 'Draw: bend around', 36, 270, 10, '#c2e0e5');
-    text(ctx, 'the guard. Take-out:', 36, 287, 10, '#c2e0e5');
-    text(ctx, 'hit hard and move', 36, 304, 10, '#c2e0e5');
-    text(ctx, 'the house.', 36, 321, 10, '#c2e0e5');
-    rule(ctx, 36, 342, 158, 342);
-    text(ctx, 'SCORING', 36, 365, 10, '#e9c46a', 'left', MONO, 800);
-    text(ctx, 'One point for each', 36, 388, 10, '#c2e0e5');
-    text(ctx, 'stone closer than', 36, 405, 10, '#c2e0e5');
-    text(ctx, 'the rival in the house.', 36, 422, 10, '#c2e0e5');
-    text(ctx, 'HAMMER', 36, 452, 10, '#e9c46a', 'left', MONO, 800);
-    text(ctx, 'Last stone is the', 36, 475, 10, '#c2e0e5');
-    text(ctx, 'advantage. Sweep to', 36, 492, 10, '#c2e0e5');
-    text(ctx, 'carry and bend.', 36, 509, 10, '#c2e0e5');
-    text(ctx, 'SEED', 36, 544, 9, '#7da8b3', 'left', MONO, 700);
-    text(ctx, String(state.seed), 158, 544, 11, '#e6f8fa', 'right', MONO, 700);
+    panel(ctx, 1022, 88, 238, 568);
+    text(ctx, 'SHOT LAB', 1038, 114, 12, '#a7d4d3', 'left', MONO, 800);
+    text(ctx, 'WEIGHT + LINE', 1244, 114, 9, '#e9c46a', 'right', MONO, 700);
+    const selected = state.activeStone ? state.activeStone.kind : state.shotKind;
+    for (let i = 0; i < 2; i += 1) {
+      const kind = i === 0 ? 'DRAW' : 'TAKEOUT'; const y = 140 + i * 43;
+      const active = selected === kind;
+      rounded(ctx, 1038, y, 206, 34, 8); ctx.fillStyle = active ? (i === 0 ? 'rgba(32,213,194,0.20)' : 'rgba(255,123,92,0.20)') : '#102f39'; ctx.fill();
+      ctx.strokeStyle = active ? (i === 0 ? TEAMS[0].color : TEAMS[1].color) : '#28505a'; ctx.stroke();
+      text(ctx, (i + 1) + '  ' + kind, 1050, y + 17, 12, active ? '#e9fbf7' : '#8fb8bd', 'left', MONO, 800);
+      text(ctx, i === 0 ? 'bend + finish' : 'hit + move', 1232, y + 17, 9, '#8fb8bd', 'right', MONO, 500);
+    }
+    const power = state.charging ? state.charge : (state.activeStone ? state.activeStone.power : (state.lastShot ? state.lastShot.power : 0.65));
+    const curl = state.activeStone ? state.activeStone.curl : state.curl;
+    meter(ctx, 1038, 254, 206, power, selected === 'TAKEOUT' ? TEAMS[1].color : TEAMS[0].color, 'WEIGHT', Math.round(power * 100) + '%');
+    meter(ctx, 1038, 302, 206, (curl + 1) / 2, '#e9c46a', 'CURL  /  Q −  E +', (curl >= 0 ? '+' : '') + curl.toFixed(2));
+    rounded(ctx, 1038, 342, 206, 70, 10); ctx.fillStyle = '#102f39'; ctx.fill();
+    text(ctx, 'SHOT READ', 1050, 360, 9, '#8fb8bd', 'left', MONO, 800);
+    text(ctx, selected + '  ·  ' + (state.aiPlan && state.phase === 'aiThink' ? state.aiPlan.note : 'choose your line'), 1050, 382, 10, '#e9fbf7', 'left', FONT, 600);
+    text(ctx, state.phase === 'aiThink' ? 'AI is reading the ice' : 'Hold, release, then sweep', 1050, 399, 9, '#8fb8bd', 'left', MONO, 500);
+    rounded(ctx, 1038, 430, 206, 112, 10); ctx.fillStyle = 'rgba(255,123,92,0.08)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,123,92,0.38)'; ctx.stroke();
+    text(ctx, 'AI READ  /  700 MS UNIT', 1050, 450, 10, TEAMS[1].color, 'left', MONO, 800);
+    for (let i = 0; i < 3; i += 1) {
+      const x = 1054 + i * 62;
+      rounded(ctx, x, 470, 48, 8, 4); ctx.fillStyle = state.aiStage >= i ? TEAMS[1].color : '#294751'; ctx.fill();
+      text(ctx, '0' + (i + 1), x + 24, 493, 9, '#a7c4c5', 'center', MONO, 700);
+    }
+    text(ctx, state.phase === 'aiThink' ? 'READING · ' + Math.min(3, state.aiStage + 1) + '/3' : 'SOLAR FLARE', 1050, 520, 11, '#e9fbf7', 'left', MONO, 700);
+    text(ctx, 'IMPACT', 1050, 574, 9, '#8fb8bd', 'left', MONO, 800);
+    text(ctx, state.lastImpact ? '−' + state.lastImpact : '—', 1238, 574, 22, state.lastImpact ? TEAMS[1].color : '#6f989e', 'right', MONO, 900);
+    text(ctx, 'F / SHIFT  SWEEP', 1038, 624, 10, '#e9c46a', 'left', MONO, 800);
+    text(ctx, 'SPACE / CLICK  THROW', 1038, 641, 10, '#b4d0d0', 'left', MONO, 600);
   }
 
   function floaters(state) {
@@ -271,55 +259,54 @@ export function createRenderer(canvas) {
       const rise = (1 - floater.life / floater.maxLife) * 28;
       const team = TEAMS[floater.team] || TEAMS[0];
       ctx.save(); ctx.globalAlpha = alpha; ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 5;
-      ctx.lineWidth = Math.max(2, floater.size / 8);
-      ctx.strokeStyle = 'rgba(5,24,36,0.88)';
-      ctx.font = '900 ' + floater.size + 'px ' + MONO;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = Math.max(2, floater.size / 8); ctx.strokeStyle = 'rgba(5,24,36,0.88)';
+      ctx.font = '900 ' + floater.size + 'px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.strokeText(floater.text, floater.x, floater.y - rise);
-      text(ctx, floater.text, floater.x, floater.y - rise, floater.size, team.color, 'center', MONO, 900);
-      ctx.restore();
+      text(ctx, floater.text, floater.x, floater.y - rise, floater.size, team.color, 'center', MONO, 900); ctx.restore();
     }
   }
 
   function message(state) {
-    panel(ctx, 22, 626, 150, 58, 'rgba(8, 27, 40, 0.86)');
-    text(ctx, 'ICE NOTE', 36, 644, 9, '#8fc4ce', 'left', MONO, 800);
-    text(ctx, state.phase === 'title' ? 'Space / click to start' : state.message.slice(0, 21), 36, 665, 10, '#e6f8fa');
+    panel(ctx, 20, 668, 238, 36, 'rgba(7,25,34,0.92)');
+    text(ctx, 'ICE NOTE', 32, 679, 8, '#8fc4ce', 'left', MONO, 800);
+    text(ctx, state.phase === 'title' ? 'Space / click to start' : state.message.slice(0, 31), 32, 694, 10, '#e6f8fa');
+    panel(ctx, 1022, 668, 238, 36, 'rgba(7,25,34,0.92)');
+    text(ctx, 'MOUSE / ARROWS  AIM', 1034, 681, 9, '#b4d0d0', 'left', MONO, 600);
+    text(ctx, 'Q / E  CURL     R  REMATCH', 1034, 695, 9, '#b4d0d0', 'left', MONO, 600);
   }
 
   function title() {
-    panel(ctx, 250, 402, 610, 190, 'rgba(5, 24, 36, 0.94)', 'rgba(85,217,255,0.65)');
-    text(ctx, 'FROSTLINE', 555, 444, 40, '#e9fbff', 'center', FONT, 900);
-    text(ctx, 'A TWO-END DUEL ON BLACK ICE', 555, 478, 12, '#8fc4ce', 'center', MONO, 700);
-    text(ctx, 'Draw the line. Sweep the curl. Own the button.', 555, 510, 16, '#c2e0e5', 'center', FONT, 500);
-    rounded(ctx, 384, 540, 342, 36, 18); ctx.fillStyle = '#55d9ff'; ctx.fill();
-    text(ctx, 'SPACE OR CLICK TO START', 555, 558, 12, '#08232f', 'center', MONO, 900);
+    panel(ctx, 366, 458, 548, 166, 'rgba(5,24,32,0.95)', 'rgba(32,213,194,0.72)');
+    text(ctx, 'NORTHSTAR', 640, 495, 38, '#e9fbf7', 'center', FONT, 900);
+    text(ctx, 'BUTTON THEORY', 640, 526, 13, '#20d5c2', 'center', MONO, 800);
+    text(ctx, 'Read the ice. Choose the weight. Sweep the line.', 640, 550, 14, '#c2dedd', 'center', FONT, 500);
+    rounded(ctx, 452, 574, 376, 32, 16); ctx.fillStyle = '#20d5c2'; ctx.fill();
+    text(ctx, 'SPACE OR CLICK TO START', 640, 590, 12, '#08232f', 'center', MONO, 900);
   }
 
   function endCard(state) {
     const winner = state.winner === 0 ? TEAMS[0] : TEAMS[1];
-    panel(ctx, 250, 396, 610, 202, 'rgba(5, 24, 36, 0.95)', winner.color);
-    text(ctx, 'MATCH COMPLETE', 555, 426, 11, '#8fc4ce', 'center', MONO, 800);
-    text(ctx, winner.name + ' WINS', 555, 465, 36, winner.color, 'center', FONT, 900);
-    text(ctx, state.scores[0] + '  -  ' + state.scores[1], 555, 508, 30, '#e9fbff', 'center', MONO, 800);
-    text(ctx, state.tiebreak ? 'BUTTON TIEBREAK / CLOSEST STONE' : 'TWO ENDS COMPLETE', 555, 540, 11, '#e9c46a', 'center', MONO, 700);
-    text(ctx, 'PRESS R OR CLICK FOR A REMATCH', 555, 572, 11, '#c2e0e5', 'center', MONO, 600);
+    panel(ctx, 366, 464, 548, 158, 'rgba(5,24,32,0.96)', winner.color);
+    text(ctx, 'MATCH COMPLETE  /  TWO ENDS', 640, 488, 11, '#9ac6c8', 'center', MONO, 800);
+    text(ctx, winner.name + ' WINS', 640, 522, 32, winner.color, 'center', FONT, 900);
+    text(ctx, state.scores[0] + '  –  ' + state.scores[1], 640, 556, 28, '#e9fbf7', 'center', MONO, 800);
+    text(ctx, state.tiebreak ? 'BUTTON TIEBREAK  /  CLOSEST STONE' : 'PRESS R OR CLICK FOR A REMATCH', 640, 592, 11, '#e9c46a', 'center', MONO, 700);
   }
 
   function draw(state, paused = false) {
     ctx.setTransform(canvas.width / WIDTH, 0, 0, canvas.height / HEIGHT, 0, 0);
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
-    background(state); sheet(); trails(state);
-    for (const item of state.stones) stone(item);
-    aimGuide(state); brief(state); hud(state); floaters(state); message(state);
+    background(state); sheet(); trails(state); aimGuide(state);
+    for (const item of state.stones) stone(item, item === state.activeStone);
+    hud(state); floaters(state); message(state);
     if (state.phase === 'title') title();
     if (state.phase === 'matchOver') endCard(state);
     if (state.phase === 'endSummary') {
-      panel(ctx, 350, 520, 360, 52, 'rgba(5,24,36,0.92)', '#e9c46a');
-      text(ctx, 'END ' + state.end + ' COMPLETE', 530, 546, 16, '#e9c46a', 'center', MONO, 800);
+      panel(ctx, 430, 528, 420, 52, 'rgba(5,24,32,0.94)', '#e9c46a');
+      text(ctx, 'END ' + state.end + ' COMPLETE  ·  NEXT END', 640, 554, 15, '#e9c46a', 'center', MONO, 800);
     }
     if (paused) {
-      panel(ctx, 390, 280, 500, 150, 'rgba(5,24,36,0.96)', '#e9c46a');
+      panel(ctx, 420, 280, 440, 140, 'rgba(5,24,32,0.96)', '#e9c46a');
       text(ctx, 'PAUSED', 640, 326, 32, '#e9c46a', 'center', FONT, 900);
       text(ctx, 'P / ESC TO RETURN TO THE ICE', 640, 374, 12, '#e6f8fa', 'center', MONO, 600);
     }

@@ -3,7 +3,7 @@ import { HOUSE, SHEET, STONE_RADIUS } from './config.js';
 export function makeStone(team, number, x, y) {
   return { team, number, x, y, vx: 0, vy: 0, curl: 0, active: true,
     resting: true, restTime: 0, trail: [], trailTick: 0, sweep: 0, hitCooldown: 0,
-    kind: 'DRAW', aimY: HOUSE.y };
+    kind: 'DRAW', aimY: HOUSE.y, power: 0 };
 }
 
 export function distanceToButton(stone) {
@@ -16,7 +16,7 @@ function finite(value, fallback) {
 
 export function launchStone(state, team, aimX, power, curl, aimY = HOUSE.y, kind = 'DRAW') {
   const stone = makeStone(team, state.stones.length + 1,
-    SHEET.centerX + (team === 0 ? -12 : 12), SHEET.hackY);
+    SHEET.centerX + (team === 0 ? -18 : 18), SHEET.hackY);
   const targetX = finite(aimX, HOUSE.x);
   const targetY = finite(aimY, HOUSE.y);
   const dx = targetX - stone.x;
@@ -24,19 +24,20 @@ export function launchStone(state, team, aimX, power, curl, aimY = HOUSE.y, kind
   const length = Math.hypot(dx, dy) || 1;
   const weight = Math.max(0, Math.min(1, finite(power, 0.6)));
   const shotKind = kind === 'TAKEOUT' ? 'TAKEOUT' : 'DRAW';
-  const speed = 260 + weight * 460 + (shotKind === 'TAKEOUT' ? 70 : 0);
+  const speed = 270 + weight * 460 + (shotKind === 'TAKEOUT' ? 80 : 0);
   stone.vx = dx / length * speed;
   stone.vy = dy / length * speed;
   stone.curl = Math.max(-1, Math.min(1, finite(curl, 0)));
   stone.kind = shotKind;
   stone.aimY = targetY;
+  stone.power = weight;
   stone.resting = false;
   stone.trail = [{ x: stone.x, y: stone.y }];
   state.stones.push(stone);
   state.activeStone = stone;
   state.turn = team;
   state.phase = 'sliding';
-  state.message = (team === 0 ? 'GLACIER' : 'CINDER') + ' stone away - hold F to sweep';
+  state.message = (team === 0 ? 'TIDELINE' : 'SOLAR FLARE') + ' stone away · hold F to sweep';
   return stone;
 }
 
@@ -44,12 +45,12 @@ function addTrail(state, stone) {
   stone.trailTick += 1;
   if (stone.trailTick % 3 === 0) {
     stone.trail.push({ x: stone.x, y: stone.y });
-    if (stone.trail.length > 36) stone.trail.shift();
+    if (stone.trail.length > 48) stone.trail.shift();
   }
   if (stone.sweep > 0 && stone.trailTick % 2 === 0 && state.brush) {
-    state.brush.push({ x: stone.x + (stone.team === 0 ? -20 : 20), y: stone.y + 8,
-      team: stone.team, life: 1 });
-    if (state.brush.length > 120) state.brush.shift();
+    state.brush.push({ x: stone.x + (stone.team === 0 ? -23 : 23), y: stone.y + 9,
+      team: stone.team, life: 1, angle: stone.curl });
+    if (state.brush.length > 160) state.brush.shift();
   }
 }
 
@@ -72,13 +73,13 @@ function collideStones(state, events) {
       b.x += nx * overlap / 2; b.y += ny * overlap / 2;
       const relative = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
       if (relative < 0) {
-        const impulse = -(1 + 0.84) * relative / 2;
+        const impulse = -(1 + 0.86) * relative / 2;
         a.vx -= impulse * nx; a.vy -= impulse * ny;
         b.vx += impulse * nx; b.vy += impulse * ny;
         a.resting = false; b.resting = false;
         a.restTime = 0; b.restTime = 0;
         if (a.hitCooldown <= 0 && b.hitCooldown <= 0) {
-          const amount = Math.max(1, Math.round(Math.abs(relative) / 11));
+          const amount = Math.max(1, Math.round(Math.abs(relative) / 10));
           events.push({ type: 'impact', x: (a.x + b.x) / 2, y: (a.y + b.y) / 2,
             amount, team: b.team });
           a.hitCooldown = 0.18; b.hitCooldown = 0.18;
@@ -100,7 +101,7 @@ export function stepStones(state, dt, sweepingTeam = -1) {
     if (speed > 0.01) {
       const sweeping = stone.team === sweepingTeam;
       stone.sweep = sweeping ? 1 : Math.max(0, stone.sweep - dt * 5);
-      const curlAcceleration = stone.curl * (sweeping ? 44 : 25) * Math.min(1, speed / 260);
+      const curlAcceleration = stone.curl * (sweeping ? 148 : 76) * Math.min(1, speed / 260);
       stone.vx += (-oldVy / speed) * curlAcceleration * dt;
       stone.vy += (oldVx / speed) * curlAcceleration * dt;
       const drag = Math.pow(sweeping ? 0.992 : 0.982, scale);

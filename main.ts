@@ -21,4 +21,4 @@ const caps = {
   game_path_max_bytes: 1000,
 };
 
-writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps), 'utf8');
+writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));

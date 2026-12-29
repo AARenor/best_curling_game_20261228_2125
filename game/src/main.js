@@ -4,6 +4,7 @@ import { createInput } from './input.js';
 import { createMatch, playerLaunch, startMatch, updateMatch } from './match.js';
 import { createRenderer } from './render.js';
 import { stageShot } from './shots.js';
+import { createSound } from './sound.js';
 
 const params = new URLSearchParams(window.location.search);
 const shot = params.get('shot');
@@ -28,6 +29,7 @@ if (shot) {
 } else {
   const state = createMatch(seed);
   const input = createInput(canvas);
+  const sound = createSound();
   let paused = false;
   let swallowRelease = false;
   let accumulator = 0;
@@ -40,7 +42,8 @@ if (shot) {
     swallowRelease = true;
     input.resetCharge();
     input.resetAim();
-    announce('Frostline. End 1. Glacier to throw.');
+    sound.unlock();
+    announce('Northstar. End 1. Tideline to throw.');
   }
 
   function frame(now) {
@@ -52,6 +55,7 @@ if (shot) {
     const kind = input.consumeShotKind();
     if (kind) state.shotKind = kind;
     if (input.consumeConfirm()) {
+      sound.unlock();
       if (state.phase === 'title' || state.phase === 'matchOver') start();
       else if (paused) paused = false;
     }
@@ -59,14 +63,14 @@ if (shot) {
     if (swallowRelease) {
       if (released) swallowRelease = false;
     } else if (released && !paused && state.phase === 'aim') {
-      playerLaunch(state, Math.max(0.16, state.charge), state.aimX, state.curl, state.aimY, state.shotKind);
+      if (playerLaunch(state, Math.max(0.16, state.charge), state.aimX, state.curl, state.aimY, state.shotKind)) sound.play('throw');
     }
     if (!paused) {
       if (state.phase === 'aim') {
         if (input.axis() !== 0) state.aimX += input.axis() * elapsed * 280;
         else state.aimX = input.aimX;
         state.aimX = clamp(state.aimX, SHEET.left + 28, SHEET.right - 28);
-        state.aimY = clamp(input.aimY, HOUSE.y - 120, HOUSE.y + 120);
+        state.aimY = clamp(input.aimY, HOUSE.y - 132, HOUSE.y + 132);
         state.curl = clamp(state.curl + input.curlAxis() * elapsed * 1.7, -1, 1);
         state.charging = input.charging;
       }
@@ -77,8 +81,13 @@ if (shot) {
         accumulator -= STEP;
       }
     } else accumulator = 0;
+    if (state.soundEvent) {
+      sound.play(state.soundEvent);
+      state.soundEvent = '';
+    }
     renderer.draw(state, paused);
     announce(state.message + ' Score ' + state.scores[0] + ' to ' + state.scores[1] + '.');
+    window.__gameReady = true;
   }
   requestAnimationFrame(frame);
   window.__curling = {
@@ -93,5 +102,5 @@ if (shot) {
       return state.phase;
     },
   };
-  announce('Frostline. Press Space or click to start. ' + TEAMS[0].name + ' versus ' + TEAMS[1].name + '.');
+  announce('Northstar. Press Space or click to start. ' + TEAMS[0].name + ' versus ' + TEAMS[1].name + '.');
 }
