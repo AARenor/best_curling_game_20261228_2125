@@ -1,18 +1,18 @@
 export const WIDTH = 1280;
 export const HEIGHT = 720;
 export const STEP = 1 / 60;
-export const STONE_RADIUS = 15;
+export const STONE_RADIUS = 16;
 
 export const SHEET = {
-  left: 205, right: 855, top: 62, bottom: 664,
-  centerX: 530, houseY: 190, hackY: 596,
+  left: 190, right: 860, top: 76, bottom: 650,
+  centerX: 525, houseY: 205, hackY: 585,
 };
 
-export const HOUSE = { x: 530, y: 190, radii: [124, 94, 64, 34] };
+export const HOUSE = { x: 525, y: 205, radii: [128, 96, 64, 32] };
 
 export const TEAMS = [
-  { name: 'AURORA', short: 'BLUE', color: '#55d9ff', dark: '#147a9c', pale: '#d9f7ff' },
-  { name: 'EMBER', short: 'RED', color: '#ff806c', dark: '#a83f3d', pale: '#fff0e8' },
+  { name: 'GLACIER', short: 'GLC', color: '#55d9ff', dark: '#126581', pale: '#e4fbff' },
+  { name: 'CINDER', short: 'CND', color: '#ff8b66', dark: '#8e3d32', pale: '#fff0e8' },
 ];
 
 export const MATCH = { ends: 2, stonesPerTeam: 4, throwsPerEnd: 8, aiUnitMs: 700 };

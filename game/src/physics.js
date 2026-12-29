@@ -2,30 +2,41 @@ import { HOUSE, SHEET, STONE_RADIUS } from './config.js';
 
 export function makeStone(team, number, x, y) {
   return { team, number, x, y, vx: 0, vy: 0, curl: 0, active: true,
-    resting: true, restTime: 0, trail: [], trailTick: 0, sweep: 0, hitCooldown: 0 };
+    resting: true, restTime: 0, trail: [], trailTick: 0, sweep: 0, hitCooldown: 0,
+    kind: 'DRAW', aimY: HOUSE.y };
 }
 
 export function distanceToButton(stone) {
   return Math.hypot(stone.x - HOUSE.x, stone.y - HOUSE.y);
 }
 
-export function launchStone(state, team, aimX, power, curl) {
+function finite(value, fallback) {
+  return Number.isFinite(value) ? value : fallback;
+}
+
+export function launchStone(state, team, aimX, power, curl, aimY = HOUSE.y, kind = 'DRAW') {
   const stone = makeStone(team, state.stones.length + 1,
     SHEET.centerX + (team === 0 ? -12 : 12), SHEET.hackY);
-  const dx = aimX - stone.x;
-  const dy = HOUSE.y - stone.y;
+  const targetX = finite(aimX, HOUSE.x);
+  const targetY = finite(aimY, HOUSE.y);
+  const dx = targetX - stone.x;
+  const dy = targetY - stone.y;
   const length = Math.hypot(dx, dy) || 1;
-  const speed = 260 + Math.max(0, Math.min(1, power)) * 460;
+  const weight = Math.max(0, Math.min(1, finite(power, 0.6)));
+  const shotKind = kind === 'TAKEOUT' ? 'TAKEOUT' : 'DRAW';
+  const speed = 260 + weight * 460 + (shotKind === 'TAKEOUT' ? 70 : 0);
   stone.vx = dx / length * speed;
   stone.vy = dy / length * speed;
-  stone.curl = Math.max(-1, Math.min(1, curl));
+  stone.curl = Math.max(-1, Math.min(1, finite(curl, 0)));
+  stone.kind = shotKind;
+  stone.aimY = targetY;
   stone.resting = false;
   stone.trail = [{ x: stone.x, y: stone.y }];
   state.stones.push(stone);
   state.activeStone = stone;
   state.turn = team;
   state.phase = 'sliding';
-  state.message = (team === 0 ? 'AURORA' : 'EMBER') + ' stone away - hold F to sweep';
+  state.message = (team === 0 ? 'GLACIER' : 'CINDER') + ' stone away - hold F to sweep';
   return stone;
 }
 
@@ -33,12 +44,12 @@ function addTrail(state, stone) {
   stone.trailTick += 1;
   if (stone.trailTick % 3 === 0) {
     stone.trail.push({ x: stone.x, y: stone.y });
-    if (stone.trail.length > 30) stone.trail.shift();
+    if (stone.trail.length > 36) stone.trail.shift();
   }
   if (stone.sweep > 0 && stone.trailTick % 2 === 0 && state.brush) {
     state.brush.push({ x: stone.x + (stone.team === 0 ? -20 : 20), y: stone.y + 8,
       team: stone.team, life: 1 });
-    if (state.brush.length > 90) state.brush.shift();
+    if (state.brush.length > 120) state.brush.shift();
   }
 }
 
@@ -53,9 +64,9 @@ function collideStones(state, events) {
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const distance = Math.hypot(dx, dy);
-      if (distance >= STONE_RADIUS * 2 || distance === 0) continue;
-      const nx = dx / distance;
-      const ny = dy / distance;
+      if (distance >= STONE_RADIUS * 2) continue;
+      const nx = distance > 0.001 ? dx / distance : 1;
+      const ny = distance > 0.001 ? dy / distance : 0;
       const overlap = STONE_RADIUS * 2 - distance;
       a.x -= nx * overlap / 2; a.y -= ny * overlap / 2;
       b.x += nx * overlap / 2; b.y += ny * overlap / 2;
@@ -97,6 +108,12 @@ export function stepStones(state, dt, sweepingTeam = -1) {
       stone.x += stone.vx * dt; stone.y += stone.vy * dt;
       addTrail(state, stone);
     }
+    if (stone.x < SHEET.left - 30 || stone.x > SHEET.right + 30 ||
+        stone.y < SHEET.top - 30 || stone.y > SHEET.bottom + 30) {
+      stone.active = false; stone.resting = true; stone.vx = 0; stone.vy = 0;
+      events.push({ type: 'out', x: stone.x, y: stone.y, team: stone.team });
+      continue;
+    }
     if (stone.x < SHEET.left + STONE_RADIUS || stone.x > SHEET.right - STONE_RADIUS) {
       stone.x = Math.max(SHEET.left + STONE_RADIUS, Math.min(SHEET.right - STONE_RADIUS, stone.x));
       stone.vx *= -0.52;
@@ -106,11 +123,6 @@ export function stepStones(state, dt, sweepingTeam = -1) {
     }
     if (stone.y > SHEET.bottom - STONE_RADIUS) {
       stone.y = SHEET.bottom - STONE_RADIUS; stone.vy *= -0.35;
-    }
-    if (stone.y < HOUSE.y - 178 || stone.y > SHEET.bottom + 20) {
-      stone.active = false; stone.resting = true; stone.vx = 0; stone.vy = 0;
-      events.push({ type: 'out', x: stone.x, y: stone.y, team: stone.team });
-      continue;
     }
     const restingSpeed = Math.hypot(stone.vx, stone.vy);
     if (restingSpeed < 11) {
@@ -133,5 +145,5 @@ export function allStonesRest(state) {
 export function closestStones(state) {
   return state.stones.filter((stone) => stone.active)
     .map((stone) => ({ stone, distance: distanceToButton(stone) }))
-    .sort((a, b) => a.distance - b.distance);
+    .sort((a, b) => a.distance - b.distance || a.stone.team - b.stone.team || a.stone.number - b.stone.number);
 }

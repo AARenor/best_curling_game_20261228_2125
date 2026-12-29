@@ -10,6 +10,7 @@ assert.deepEqual(closestStones(empty), [], 'empty sheet has no scoring stones');
 const tied = createMatch(7);
 tied.stones = [makeStone(0, 1, HOUSE.x - 10, HOUSE.y), makeStone(1, 2, HOUSE.x + 10, HOUSE.y)];
 assert.equal(closestStones(tied)[0].distance, closestStones(tied)[1].distance, 'equal distances stay tied');
+assert.equal(closestStones(tied)[0].stone.team, 0, 'ties have deterministic ordering');
 const boundary = createMatch(7);
 startMatch(boundary);
 const stone = launchStone(boundary, 0, SHEET.left - 500, 2, 4);
@@ -22,7 +23,9 @@ startMatch(match);
 let launches = 0;
 for (let i = 0; i < 60 * 180 && match.phase !== 'matchOver'; i += 1) {
   if (match.phase === 'aim') {
-    assert.equal(playerLaunch(match, 0.66, HOUSE.x + (launches % 3 - 1) * 35, launches % 2 ? 0.35 : -0.35), true);
+    const kind = launches % 3 === 2 ? 'TAKEOUT' : 'DRAW';
+    assert.equal(playerLaunch(match, 0.66, HOUSE.x + (launches % 3 - 1) * 35,
+      launches % 2 ? 0.35 : -0.35, HOUSE.y, kind), true);
     launches += 1;
   }
   updateMatch(match, STEP, -1);
@@ -41,7 +44,7 @@ const ai = createMatch(5);
 startMatch(ai);
 ai.phase = 'aiThink';
 ai.turn = 1;
-ai.aiPlan = { kind: 'DRAW', aimX: HOUSE.x, power: 0.6, curl: 0 };
+ai.aiPlan = { kind: 'DRAW', aimX: HOUSE.x, aimY: HOUSE.y, power: 0.6, curl: 0, projected: 12, note: 'test' };
 ai.aiTimer = 0;
 ai.aiStage = -1;
 for (let i = 0; i < 120; i += 1) updateMatch(ai, STEP, -1);

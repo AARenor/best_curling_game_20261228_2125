@@ -1,15 +1,16 @@
-import { HEIGHT, WIDTH } from './config.js';
+import { HEIGHT, HOUSE, WIDTH } from './config.js';
 
 export function createInput(canvas) {
   const keys = new Set();
-  let aimX = 530;
-  let aimY = 190;
+  let aimX = HOUSE.x;
+  let aimY = HOUSE.y;
   let pointerDown = false;
   let charging = false;
   let released = false;
   let confirmed = false;
   let paused = false;
   let restarted = false;
+  let shotKind = null;
 
   function point(event) {
     const rect = canvas.getBoundingClientRect();
@@ -32,6 +33,8 @@ export function createInput(canvas) {
       if (event.code === 'Space') charging = true;
       if (event.code === 'KeyP' || event.code === 'Escape') paused = true;
       if (event.code === 'KeyR') restarted = true;
+      if (event.code === 'Digit1') shotKind = 'DRAW';
+      if (event.code === 'Digit2') shotKind = 'TAKEOUT';
     }
     keys.add(event.code);
   });
@@ -52,6 +55,8 @@ export function createInput(canvas) {
     consumeConfirm() { const value = confirmed; confirmed = false; return value; },
     consumePause() { const value = paused; paused = false; return value; },
     consumeRestart() { const value = restarted; restarted = false; return value; },
+    consumeShotKind() { const value = shotKind; shotKind = null; return value; },
     resetCharge() { charging = false; released = false; },
+    resetAim() { aimX = HOUSE.x; aimY = HOUSE.y; },
   };
 }

@@ -1,4 +1,4 @@
-import { HEIGHT, SHEET, STEP, WIDTH } from './config.js';
+import { HOUSE, SHEET, STEP, TEAMS } from './config.js';
 import { seedFrom } from './random.js';
 import { createInput } from './input.js';
 import { createMatch, playerLaunch, startMatch, updateMatch } from './match.js';
@@ -23,6 +23,7 @@ if (shot) {
     if (painted < 2) requestAnimationFrame(paint);
     else window.__shotReady = true;
   }
+  window.__shotState = state;
   requestAnimationFrame(paint);
 } else {
   const state = createMatch(seed);
@@ -34,8 +35,12 @@ if (shot) {
 
   function announce(message) { status.textContent = message; }
   function start() {
-    startMatch(state); paused = false; swallowRelease = true; input.resetCharge();
-    announce('Aurora House. End 1. Aurora to throw.');
+    startMatch(state);
+    paused = false;
+    swallowRelease = true;
+    input.resetCharge();
+    input.resetAim();
+    announce('Frostline. End 1. Glacier to throw.');
   }
 
   function frame(now) {
@@ -44,6 +49,8 @@ if (shot) {
     last = now;
     if (input.consumeRestart()) start();
     if (input.consumePause() && state.phase !== 'title' && state.phase !== 'matchOver') paused = !paused;
+    const kind = input.consumeShotKind();
+    if (kind) state.shotKind = kind;
     if (input.consumeConfirm()) {
       if (state.phase === 'title' || state.phase === 'matchOver') start();
       else if (paused) paused = false;
@@ -52,20 +59,21 @@ if (shot) {
     if (swallowRelease) {
       if (released) swallowRelease = false;
     } else if (released && !paused && state.phase === 'aim') {
-      playerLaunch(state, Math.max(0.16, state.charge), state.aimX, state.curl);
+      playerLaunch(state, Math.max(0.16, state.charge), state.aimX, state.curl, state.aimY, state.shotKind);
     }
     if (!paused) {
       if (state.phase === 'aim') {
         if (input.axis() !== 0) state.aimX += input.axis() * elapsed * 280;
         else state.aimX = input.aimX;
         state.aimX = clamp(state.aimX, SHEET.left + 28, SHEET.right - 28);
+        state.aimY = clamp(input.aimY, HOUSE.y - 120, HOUSE.y + 120);
         state.curl = clamp(state.curl + input.curlAxis() * elapsed * 1.7, -1, 1);
         state.charging = input.charging;
       }
       state.sweeping = input.sweeping();
       accumulator += elapsed;
       while (accumulator >= STEP) {
-        updateMatch(state, STEP, state.sweeping ? state.turn : -1);
+        updateMatch(state, STEP, state.sweeping && state.turn === 0 ? 0 : -1);
         accumulator -= STEP;
       }
     } else accumulator = 0;
@@ -76,12 +84,14 @@ if (shot) {
   window.__curling = {
     state,
     start,
-    launch(power = 0.65, aimX = state.aimX, curl = state.curl) { return playerLaunch(state, power, aimX, curl); },
+    launch(power = 0.65, aimX = state.aimX, curl = state.curl, aimY = state.aimY, kind = state.shotKind) {
+      return playerLaunch(state, power, aimX, curl, aimY, kind);
+    },
     step(seconds = 1) {
       for (let i = 0; i < Math.ceil(seconds / STEP); i += 1) updateMatch(state, STEP, -1);
       renderer.draw(state, paused);
       return state.phase;
     },
   };
-  announce('Aurora House. Press Space or click to start.');
+  announce('Frostline. Press Space or click to start. ' + TEAMS[0].name + ' versus ' + TEAMS[1].name + '.');
 }
