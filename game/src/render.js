@@ -141,11 +141,19 @@ export function createRenderer(canvas) {
     for (const mark of state.brush) {
       const team = TEAMS[mark.team] || TEAMS[0];
       ctx.save(); ctx.translate(mark.x, mark.y); ctx.rotate(mark.angle || 0);
-      ctx.globalAlpha = Math.max(0, Math.min(0.72, mark.life * 0.72));
-      ctx.strokeStyle = team.color; ctx.lineWidth = 3; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-13, -5); ctx.lineTo(12, 5); ctx.moveTo(-11, 5); ctx.lineTo(13, -5); ctx.stroke();
+      ctx.globalAlpha = Math.max(0, Math.min(0.5, mark.life * 0.5));
+      ctx.strokeStyle = team.color; ctx.lineCap = 'round';
+      for (let bristle = -1; bristle <= 1; bristle += 1) {
+        ctx.lineWidth = bristle === 0 ? 2.5 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-14, bristle * 6 - 2); ctx.lineTo(13, bristle * 6 + 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = Math.max(0, Math.min(0.35, mark.life * 0.35));
       ctx.strokeStyle = '#f4ffff'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(-15, -8); ctx.lineTo(14, 8); ctx.stroke(); ctx.restore();
+      ctx.beginPath();
+      ctx.moveTo(-15, -9); ctx.lineTo(14, -5); ctx.moveTo(-15, 9); ctx.lineTo(14, 5);
+      ctx.stroke(); ctx.restore();
     }
   }
 
