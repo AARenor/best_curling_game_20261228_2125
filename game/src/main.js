@@ -43,7 +43,7 @@ if (shot) {
     input.resetCharge();
     input.resetAim();
     sound.unlock();
-    announce('Northstar. End 1. Tideline to throw.');
+    announce('Iceread. End 1. Tideline to throw.');
   }
 
   function frame(now) {
@@ -102,5 +102,5 @@ if (shot) {
       return state.phase;
     },
   };
-  announce('Northstar. Press Space or click to start. ' + TEAMS[0].name + ' versus ' + TEAMS[1].name + '.');
+  announce('Iceread. Press Space or click to start. ' + TEAMS[0].name + ' versus ' + TEAMS[1].name + '.');
 }

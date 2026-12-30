@@ -42,7 +42,7 @@ export function createMatch(seed) {
     aiTimer: 0, aiStage: -1, charge: 0, charging: false, aimX: HOUSE.x,
     aimY: HOUSE.y, curl: 0, shotKind: 'DRAW', summaryTimer: 0,
     lastEnd: null, history: [], sweeping: false, lastImpact: 0, lastShot: null,
-    soundEvent: '' };
+    shotLog: [], soundEvent: '' };
   showTitle(state);
   return state;
 }
@@ -83,13 +83,15 @@ export function startMatch(state) {
   state.shotKind = 'DRAW';
   state.lastImpact = 0;
   state.lastShot = null;
+  state.shotLog = [];
   beginEnd(state);
 }
 
 export function playerLaunch(state, power, aimX, curl, aimY = state.aimY, kind = state.shotKind) {
   if (state.phase !== 'aim' || state.turn !== 0) return false;
   const stone = launchStone(state, 0, aimX, power, curl, aimY, kind);
-  state.lastShot = { kind: stone.kind, power: stone.power, curl: stone.curl, aimX, aimY };
+  state.lastShot = { kind: stone.kind, power: stone.power, curl: stone.curl, aimX, aimY, team: 0, end: state.end };
+  state.shotLog.push({ ...state.lastShot, throwIndex: state.throwIndex });
   state.charge = 0;
   state.charging = false;
   state.soundEvent = 'throw';
@@ -190,7 +192,8 @@ export function updateMatch(state, dt, sweepingTeam = -1) {
     if (state.aiTimer >= MATCH.aiUnitMs * 3 && state.aiPlan) {
       const plan = state.aiPlan;
       const stone = launchStone(state, 1, plan.aimX, plan.power, plan.curl, plan.aimY, plan.kind);
-      state.lastShot = { kind: stone.kind, power: stone.power, curl: stone.curl, aimX: plan.aimX, aimY: plan.aimY };
+      state.lastShot = { kind: stone.kind, power: stone.power, curl: stone.curl, aimX: plan.aimX, aimY: plan.aimY, team: 1, end: state.end };
+      state.shotLog.push({ ...state.lastShot, throwIndex: state.throwIndex });
       state.soundEvent = 'throw';
       addFloater(state, (plan.kind === 'TAKEOUT' ? 'HIT -' : 'DRAW +') + plan.projected,
         plan.aimX, HOUSE.y + 86, 1, 25);

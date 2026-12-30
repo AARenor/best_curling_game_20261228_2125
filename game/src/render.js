@@ -64,8 +64,8 @@ export function createRenderer(canvas) {
       ctx.bezierCurveTo(80 + i * 230, 540, 280 + i * 180, 260, 420 + i * 220, -40); ctx.stroke();
     }
     ctx.restore();
-    text(ctx, 'NORTHSTAR', 24, 31, 25, '#e9fbf7', 'left', FONT, 900);
-    text(ctx, 'BUTTON THEORY  /  ORIGINAL ICE LAB', 25, 55, 10, '#79b6ba', 'left', MONO, 700);
+    text(ctx, 'ICEREAD', 24, 31, 25, '#e9fbf7', 'left', FONT, 900);
+    text(ctx, 'BUTTON LAB  /  ORIGINAL ICE LAB', 25, 55, 10, '#79b6ba', 'left', MONO, 700);
     text(ctx, 'OFFLINE EXHIBITION  ·  SEED ' + String(state.seed), 1256, 32, 11, '#9ac6c8', 'right', MONO, 600);
     text(ctx, 'READ THE ICE  ·  CHOOSE THE WEIGHT  ·  SWEEP THE LINE', 1256, 54, 9, '#6b9da5', 'right', MONO, 600);
   }
@@ -178,11 +178,22 @@ export function createRenderer(canvas) {
     const targetX = plan ? plan.aimX : state.aimX;
     const targetY = plan ? plan.aimY : state.aimY;
     const team = plan ? TEAMS[1] : TEAMS[0];
+    const previewPower = plan ? plan.power : (state.charging ? state.charge : 0.65);
+    const previewCurl = plan ? plan.curl : state.curl;
+    const bend = previewCurl * 42;
+    const startX = SHEET.centerX; const startY = SHEET.hackY - 12;
+    const finishX = targetX - bend;
+    const finishY = targetY - (1 - previewPower) * 38;
+    const midX = (startX + finishX) / 2 - bend * 0.35;
+    const midY = (startY + finishY) / 2;
     ctx.save(); ctx.strokeStyle = team.color; ctx.globalAlpha = 0.72; ctx.lineWidth = 2; ctx.setLineDash([5, 9]);
-    ctx.beginPath(); ctx.moveTo(SHEET.centerX, SHEET.hackY - 12); ctx.lineTo(targetX, targetY); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(startX, startY); ctx.quadraticCurveTo(midX, midY, finishX, finishY); ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(targetX, targetY, 23, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(targetX, targetY, 5, 0, Math.PI * 2); ctx.fillStyle = team.color; ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.arc(targetX, targetY, 5, 0, Math.PI * 2); ctx.fillStyle = team.color; ctx.fill();
+    ctx.strokeStyle = '#e9c46a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(finishX, finishY, 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(finishX - 14, finishY); ctx.lineTo(finishX + 14, finishY); ctx.moveTo(finishX, finishY - 14); ctx.lineTo(finishX, finishY + 14); ctx.stroke(); ctx.restore();
     text(ctx, plan ? 'AI LINE' : (state.shotKind === 'TAKEOUT' ? 'TAKE-OUT LINE' : 'DRAW LINE'), targetX, targetY - 34, 10, team.dark, 'center', MONO, 800);
+    text(ctx, 'PROJECTED FINISH · ' + Math.round(previewPower * 100) + '%', finishX, finishY + 30, 9, '#e9c46a', 'center', MONO, 800);
   }
 
   function stone(item, active) {
@@ -263,7 +274,10 @@ export function createRenderer(canvas) {
     rounded(ctx, 1038, 342, 206, 70, 10); ctx.fillStyle = '#102f39'; ctx.fill();
     text(ctx, 'SHOT READ', 1050, 360, 9, '#8fb8bd', 'left', MONO, 800);
     text(ctx, selected + '  ·  ' + (state.aiPlan && state.phase === 'aiThink' ? state.aiPlan.note : 'choose your line'), 1050, 382, 10, '#e9fbf7', 'left', FONT, 600);
-    text(ctx, state.phase === 'aiThink' ? 'AI is reading the ice' : 'Hold, release, then sweep', 1050, 399, 9, '#8fb8bd', 'left', MONO, 500);
+    const sweepRead = state.sweeping ? 1 : Math.min(1, state.activeStone ? (state.activeStone.sweep || 0) : 0);
+    text(ctx, state.sweeping ? 'SWEEP ACTIVE · line held' : 'F / SHIFT · sweep the line', 1050, 396, 9, state.sweeping ? '#e9c46a' : '#8fb8bd', 'left', MONO, 700);
+    rounded(ctx, 1050, 405, 182, 5, 2); ctx.fillStyle = '#173b45'; ctx.fill();
+    if (sweepRead > 0.01) { rounded(ctx, 1050, 405, Math.max(5, 182 * sweepRead), 5, 2); ctx.fillStyle = '#e9c46a'; ctx.fill(); }
     rounded(ctx, 1038, 430, 206, 112, 10); ctx.fillStyle = 'rgba(255,123,92,0.08)'; ctx.fill();
     ctx.strokeStyle = 'rgba(255,123,92,0.38)'; ctx.stroke();
     text(ctx, 'AI READ  /  700 MS UNIT', 1050, 450, 10, TEAMS[1].color, 'left', MONO, 800);
@@ -303,8 +317,8 @@ export function createRenderer(canvas) {
 
   function title() {
     panel(ctx, 366, 458, 548, 166, 'rgba(5,24,32,0.95)', 'rgba(32,213,194,0.72)');
-    text(ctx, 'NORTHSTAR', 640, 495, 38, '#e9fbf7', 'center', FONT, 900);
-    text(ctx, 'BUTTON THEORY', 640, 526, 13, '#20d5c2', 'center', MONO, 800);
+    text(ctx, 'ICEREAD', 640, 495, 38, '#e9fbf7', 'center', FONT, 900);
+    text(ctx, 'BUTTON LAB', 640, 526, 13, '#20d5c2', 'center', MONO, 800);
     text(ctx, 'Read the ice. Choose the weight. Sweep the line.', 640, 550, 14, '#c2dedd', 'center', FONT, 500);
     rounded(ctx, 452, 574, 376, 32, 16); ctx.fillStyle = '#20d5c2'; ctx.fill();
     text(ctx, 'SPACE OR CLICK TO START', 640, 590, 12, '#08232f', 'center', MONO, 900);
@@ -312,10 +326,12 @@ export function createRenderer(canvas) {
 
   function endCard(state) {
     const winner = state.winner === 0 ? TEAMS[0] : TEAMS[1];
-    panel(ctx, 396, 552, 488, 92, 'rgba(5,24,32,0.94)', winner.color);
-    text(ctx, 'MATCH COMPLETE  /  TWO ENDS', 640, 570, 10, '#9ac6c8', 'center', MONO, 800);
-    text(ctx, winner.name + ' WINS  ' + state.scores[0] + ' – ' + state.scores[1], 640, 598, 24, winner.color, 'center', FONT, 900);
-    text(ctx, state.tiebreak ? 'BUTTON TIEBREAK  /  CLOSEST STONE' : 'PRESS R OR CLICK FOR A REMATCH', 640, 626, 10, '#e9c46a', 'center', MONO, 700);
+    const last = state.lastShot;
+    panel(ctx, 396, 542, 488, 102, 'rgba(5,24,32,0.94)', winner.color);
+    text(ctx, 'MATCH COMPLETE  /  TWO ENDS', 640, 560, 10, '#9ac6c8', 'center', MONO, 800);
+    text(ctx, winner.name + ' WINS  ' + state.scores[0] + ' – ' + state.scores[1], 640, 588, 24, winner.color, 'center', FONT, 900);
+    text(ctx, last ? 'LAST SHOT · ' + last.kind + ' ' + Math.round(last.power * 100) + '%  /  CURL ' + (last.curl >= 0 ? '+' : '') + last.curl.toFixed(2) : 'FINAL WHISTLE', 640, 614, 9, '#e9fbf7', 'center', MONO, 700);
+    text(ctx, state.tiebreak ? 'BUTTON TIEBREAK  /  CLOSEST STONE' : 'PRESS R OR CLICK FOR A REMATCH', 640, 632, 10, '#e9c46a', 'center', MONO, 700);
   }
 
   function draw(state, paused = false) {

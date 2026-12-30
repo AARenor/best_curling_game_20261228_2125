@@ -81,6 +81,8 @@ export function stageShot(name, seed) {
   state.end = 2; state.scores = [3, 2]; state.throwIndex = 8; state.hammer = 1;
   state.firstTeam = 1; state.turn = 0; state.winner = 0; state.tiebreak = false;
   state.phase = 'matchOver'; state.stones = []; state.activeStone = null;
+  state.lastShot = { kind: 'DRAW', power: 0.78, curl: -0.35, aimX: HOUSE.x + 52, aimY: HOUSE.y + 22, team: 0, end: 2 };
+  state.shotLog = [{ ...state.lastShot, throwIndex: 7 }];
   houseTableau(state, jitter, true);
   state.brush = [
     { x: 520, y: 340, team: 0, life: 0.9, angle: 0.5 }, { x: 748, y: 312, team: 1, life: 0.8, angle: -0.4 },

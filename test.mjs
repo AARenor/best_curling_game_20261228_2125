@@ -38,6 +38,8 @@ for (let i = 0; i < 60 * 180 && match.phase !== 'matchOver'; i += 1) {
 assert.equal(match.phase, 'matchOver', 'a complete match reaches a win state');
 assert.ok(match.time < 120, 'the match finishes inside two minutes');
 assert.ok(launches >= 8, 'both ends include player throws');
+assert.ok(match.shotLog.length >= 8, 'every launched stone is recorded in the shot log');
+assert.equal(match.shotLog[0].team, 0, 'the shot log identifies the player team');
 for (const name of ['start', 'play', 'end']) {
   const a = stageShot(name, 23);
   const b = stageShot(name, 23);
@@ -48,6 +50,7 @@ assert.equal(play.phase, 'sliding', 'the cover frame shows a stone in motion');
 assert.ok(play.brush.length > 0, 'the cover frame shows a brush trail');
 assert.deepEqual(play.history, [{ end: 1, scoringTeam: 1, points: 2 }], 'the cover frame shows end-by-end scoring');
 assert.notDeepEqual(stageShot('start', 23).stones, stageShot('end', 23).stones, 'shot frames are visibly different states');
+assert.equal(stageShot('end', 23).lastShot.kind, 'DRAW', 'the end frame carries a final-shot summary');
 const ai = createMatch(5);
 startMatch(ai);
 ai.phase = 'aiThink'; ai.turn = 1; ai.aiTimer = 0; ai.aiStage = -1;
@@ -56,4 +59,5 @@ for (let i = 0; i < 120; i += 1) updateMatch(ai, STEP, -1);
 assert.equal(ai.phase, 'aiThink', 'AI waits through its readable planning units');
 for (let i = 0; i < 6; i += 1) updateMatch(ai, STEP, -1);
 assert.equal(ai.phase, 'sliding', 'AI launches after three 700 ms units');
-console.log(JSON.stringify({ ok: true, seconds: Number(match.time.toFixed(2)), launches, score: match.scores, winner: match.winner, aiMs: ai.aiTimer }));
+assert.equal(ai.shotLog.length, 1, 'AI shots are recorded too');
+console.log(JSON.stringify({ ok: true, seconds: Number(match.time.toFixed(2)), launches, shotLog: match.shotLog.length, score: match.scores, winner: match.winner, aiMs: ai.aiTimer }));
