@@ -71,7 +71,7 @@ export function stageShot(name, seed) {
     state.events.length = 0;
     state.phase = 'sliding';
     state.sweeping = true;
-    brushAlongTrail(state, 0, 8);
+    brushAlongTrail(state, 0, 14);
     state.message = 'SWEEPING · the brush bends the line';
     addFloater(state, 'SWEEP +CURL', HOUSE.x - 196, HOUSE.y + 118, 0, 23);
     addFloater(state, 'DRAW · 70%', HOUSE.x + 176, HOUSE.y + 122, 0, 20);

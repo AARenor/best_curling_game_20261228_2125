@@ -154,9 +154,24 @@ export function createRenderer(canvas) {
     const active = state.activeStone;
     if (active && state.phase === 'sliding') {
       const speed = Math.hypot(active.vx, active.vy) || 1;
-      const length = 92;
-      ctx.save(); ctx.strokeStyle = TEAMS[active.team].color; ctx.globalAlpha = 0.65; ctx.lineWidth = 2; ctx.setLineDash([4, 8]);
-      ctx.beginPath(); ctx.moveTo(active.x, active.y); ctx.lineTo(active.x + active.vx / speed * length, active.y + active.vy / speed * length); ctx.stroke(); ctx.restore();
+      const dirX = active.vx / speed; const dirY = active.vy / speed;
+      const bend = (active.curl || 0) * 52;
+      const length = 168;
+      const midX = active.x + dirX * length * 0.55 - dirY * bend * 0.3;
+      const midY = active.y + dirY * length * 0.55 + dirX * bend * 0.3;
+      const endX = active.x + dirX * length - dirY * bend;
+      const endY = active.y + dirY * length + dirX * bend;
+      ctx.save(); ctx.strokeStyle = TEAMS[active.team].color; ctx.globalAlpha = 0.72; ctx.lineWidth = 2; ctx.setLineDash([4, 8]);
+      ctx.beginPath(); ctx.moveTo(active.x, active.y); ctx.quadraticCurveTo(midX, midY, endX, endY); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 0.9; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(endX, endY, 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(endX, endY, 2.5, 0, Math.PI * 2); ctx.fillStyle = TEAMS[active.team].color; ctx.fill();
+      ctx.restore();
+      const bendLabel = 'CURL BEND ' + ((active.curl || 0) >= 0 ? '+' : '') + (active.curl || 0).toFixed(2);
+      ctx.save(); ctx.font = '800 10px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(5,24,36,0.92)';
+      ctx.strokeText(bendLabel, endX + 34, endY - 30);
+      ctx.fillStyle = '#0d3a44'; ctx.fillText(bendLabel, endX + 34, endY - 30); ctx.restore();
       return;
     }
     const plan = state.aiPlan;
@@ -297,11 +312,10 @@ export function createRenderer(canvas) {
 
   function endCard(state) {
     const winner = state.winner === 0 ? TEAMS[0] : TEAMS[1];
-    panel(ctx, 366, 464, 548, 158, 'rgba(5,24,32,0.96)', winner.color);
-    text(ctx, 'MATCH COMPLETE  /  TWO ENDS', 640, 488, 11, '#9ac6c8', 'center', MONO, 800);
-    text(ctx, winner.name + ' WINS', 640, 522, 32, winner.color, 'center', FONT, 900);
-    text(ctx, state.scores[0] + '  –  ' + state.scores[1], 640, 556, 28, '#e9fbf7', 'center', MONO, 800);
-    text(ctx, state.tiebreak ? 'BUTTON TIEBREAK  /  CLOSEST STONE' : 'PRESS R OR CLICK FOR A REMATCH', 640, 592, 11, '#e9c46a', 'center', MONO, 700);
+    panel(ctx, 396, 552, 488, 92, 'rgba(5,24,32,0.94)', winner.color);
+    text(ctx, 'MATCH COMPLETE  /  TWO ENDS', 640, 570, 10, '#9ac6c8', 'center', MONO, 800);
+    text(ctx, winner.name + ' WINS  ' + state.scores[0] + ' – ' + state.scores[1], 640, 598, 24, winner.color, 'center', FONT, 900);
+    text(ctx, state.tiebreak ? 'BUTTON TIEBREAK  /  CLOSEST STONE' : 'PRESS R OR CLICK FOR A REMATCH', 640, 626, 10, '#e9c46a', 'center', MONO, 700);
   }
 
   function draw(state, paused = false) {
