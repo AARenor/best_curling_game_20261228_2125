@@ -1,7 +1,7 @@
 export const WIDTH = 1280;
 export const HEIGHT = 720;
 export const STEP = 1 / 60;
-export const STONE_RADIUS = 18;
+export const STONE_RADIUS = 20;
 
 export const SHEET = {
   left: 282, right: 998, top: 88, bottom: 656,
