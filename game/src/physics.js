@@ -1,4 +1,4 @@
-import { HOUSE, SHEET, STONE_RADIUS } from './config.js';
+import { HOUSE, ICE_READS, SHEET, STONE_RADIUS } from './config.js';
 
 export function makeStone(team, number, x, y) {
   return { team, number, x, y, vx: 0, vy: 0, curl: 0, active: true,
@@ -8,6 +8,11 @@ export function makeStone(team, number, x, y) {
 
 export function distanceToButton(stone) {
   return Math.hypot(stone.x - HOUSE.x, stone.y - HOUSE.y);
+}
+
+export function iceRead(state) {
+  const index = ((Math.trunc(state.seed || 0) + state.end * 7) % ICE_READS.length + ICE_READS.length) % ICE_READS.length;
+  return ICE_READS[index];
 }
 
 function finite(value, fallback) {
@@ -92,6 +97,7 @@ function collideStones(state, events) {
 export function stepStones(state, dt, sweepingTeam = -1) {
   const events = [];
   const scale = dt * 60;
+  const read = iceRead(state);
   for (const stone of state.stones) {
     if (!stone.active || stone.resting) continue;
     stone.hitCooldown = Math.max(0, stone.hitCooldown - dt);
@@ -101,10 +107,10 @@ export function stepStones(state, dt, sweepingTeam = -1) {
     if (speed > 0.01) {
       const sweeping = stone.team === sweepingTeam;
       stone.sweep = sweeping ? 1 : Math.max(0, stone.sweep - dt * 5);
-      const curlAcceleration = stone.curl * (sweeping ? 148 : 76) * Math.min(1, speed / 260);
+      const curlAcceleration = stone.curl * (sweeping ? 148 : 76) * read.curl * Math.min(1, speed / 260);
       stone.vx += (-oldVy / speed) * curlAcceleration * dt;
       stone.vy += (oldVx / speed) * curlAcceleration * dt;
-      const drag = Math.pow(sweeping ? 0.992 : 0.982, scale);
+      const drag = Math.pow(sweeping ? 0.992 : read.drag, scale);
       stone.vx *= drag; stone.vy *= drag;
       stone.x += stone.vx * dt; stone.y += stone.vy * dt;
       addTrail(state, stone);

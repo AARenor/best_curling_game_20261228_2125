@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { HOUSE, SHEET, STEP } from './game/src/config.js';
 import { createMatch, playerLaunch, startMatch, updateMatch } from './game/src/match.js';
-import { closestStones, launchStone, makeStone } from './game/src/physics.js';
+import { closestStones, iceRead, launchStone, makeStone, stepStones } from './game/src/physics.js';
 import { seedFrom } from './game/src/random.js';
 import { stageShot } from './game/src/shots.js';
 import { situation, shotInstruction } from './game/src/strategy.js';
@@ -23,6 +23,22 @@ const stone = launchStone(boundary, 0, SHEET.left - 500, 2, 4);
 assert.equal(stone.curl, 1, 'curl is clamped');
 assert.equal(boundary.phase, 'sliding');
 assert.equal(playerLaunch(boundary, 0.5, HOUSE.x, 0), false, 'a second throw is rejected while sliding');
+
+assert.deepEqual(new Set([0, 1, 2].map((seed) => iceRead({ seed, end: 1 }).name)),
+  new Set(['TRUE ICE', 'SWING ICE', 'GRIP ICE']), 'all three ice reads are reachable');
+function firstDeflection(seed) {
+  const state = createMatch(seed);
+  state.end = 1;
+  const moving = makeStone(0, 1, SHEET.centerX, SHEET.hackY);
+  moving.resting = false;
+  moving.vy = -300;
+  moving.curl = 1;
+  state.stones = [moving];
+  stepStones(state, STEP, -1);
+  return moving.vx;
+}
+assert.notEqual(firstDeflection(0), firstDeflection(1), 'ice read changes curl physics');
+assert.ok(Math.abs(firstDeflection(0)) > Math.abs(firstDeflection(1)), 'swing ice bends more than grip ice');
 
 const match = createMatch(11);
 startMatch(match);
@@ -49,12 +65,15 @@ for (const name of ['start', 'play', 'end']) {
 }
 const play = stageShot('play', 23);
 assert.equal(play.phase, 'sliding', 'the cover frame shows a stone in motion');
+assert.equal(play.stones.length, 8, 'the cover shows a legal eight-stone end');
 assert.ok(play.brush.length > 0, 'the cover frame shows a brush trail');
 assert.equal(play.lastImpact, 18, 'the cover frame carries visible impact feedback');
 assert.deepEqual(play.history, [{ end: 1, scoringTeam: 1, points: 2 }], 'the cover frame shows end-by-end scoring');
 assert.notDeepEqual(stageShot('start', 23).stones, stageShot('end', 23).stones, 'shot frames are visibly different states');
+assert.equal(stageShot('end', 23).stones.length, 8, 'the final frame shows eight stones');
 assert.equal(stageShot('end', 23).lastShot.kind, 'DRAW', 'the end frame carries a final-shot summary');
 assert.ok(situation(play).call.length > 0, 'strategy names a skip call');
+assert.ok(situation(play).read.advice.length > 0, 'strategy explains the current ice read');
 assert.ok(shotInstruction(play).includes('SWEEP'), 'strategy names the sweeping control');
 const ai = createMatch(5);
 startMatch(ai);
@@ -65,4 +84,6 @@ assert.equal(ai.phase, 'aiThink', 'AI waits through its readable planning units'
 for (let i = 0; i < 6; i += 1) updateMatch(ai, STEP, -1);
 assert.equal(ai.phase, 'sliding', 'AI launches after three 700 ms units');
 assert.equal(ai.shotLog.length, 1, 'AI shots are recorded too');
-console.log(JSON.stringify({ ok: true, seconds: Number(match.time.toFixed(2)), launches, shotLog: match.shotLog.length, score: match.scores, winner: match.winner, aiMs: ai.aiTimer }));
+console.log(JSON.stringify({ ok: true, seconds: Number(match.time.toFixed(2)), launches,
+  shotLog: match.shotLog.length, score: match.scores, winner: match.winner,
+  aiMs: ai.aiTimer, coverStones: play.stones.length, ice: situation(play).read.name }));
