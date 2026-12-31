@@ -8,6 +8,7 @@ function restingStone(state, team, number, x, y, curl) {
   stone.curl = curl;
   stone.trail = [{ x: x - 20, y: y + 116 }, { x: x - 8, y: y + 56 }, { x, y }];
   state.stones.push(stone);
+  return stone;
 }
 
 function brushAlongTrail(state, team, marks = 4) {
@@ -27,14 +28,18 @@ function brushAlongTrail(state, team, marks = 4) {
 
 function houseTableau(state, jitter, final = false) {
   const spots = final ? [
-    [0, -34, -34, 12, -0.4], [1, 46, -28, 0.5], [0, 18, 58, -0.2], [1, -78, -52, 0.7],
-    [0, 76, 22, 0.3], [1, -4, -82, -0.6], [0, 52, -64, 0.45], [1, -56, 44, -0.55],
+    { team: 0, x: -34, y: -34, curl: -0.4 }, { team: 1, x: 46, y: -28, curl: 0.5 },
+    { team: 0, x: 18, y: 58, curl: -0.2 }, { team: 1, x: -78, y: -52, curl: 0.7 },
+    { team: 0, x: 76, y: 22, curl: 0.3 }, { team: 1, x: -4, y: -82, curl: -0.6 },
+    { team: 0, x: 52, y: -64, curl: 0.45 }, { team: 1, x: -56, y: 44, curl: -0.55 },
   ] : [
-    [1, -72, -42, 0.45], [0, 38, -28, -0.55], [1, -4, -82, 0.25], [0, -34, 12, 0.65],
-    [1, 76, -52, -0.35], [0, 18, 58, -0.2], [1, -56, 44, 0.55],
+    { team: 1, x: -72, y: -42, curl: 0.45 }, { team: 0, x: 38, y: -28, curl: -0.55 },
+    { team: 1, x: -4, y: -82, curl: 0.25 }, { team: 0, x: -34, y: 12, curl: 0.65 },
+    { team: 1, x: 76, y: -52, curl: -0.35 }, { team: 0, x: 18, y: 58, curl: -0.2 },
+    { team: 1, x: -56, y: 44, curl: 0.55 },
   ];
-  spots.forEach((spot, index) => restingStone(state, spot[0], index + 1,
-    HOUSE.x + spot[1] + jitter * (index % 2 ? 0.18 : -0.18), HOUSE.y + spot[2], spot[3]));
+  spots.forEach((spot, index) => restingStone(state, spot.team, index + 1,
+    HOUSE.x + spot.x + jitter * (index % 2 ? 0.18 : -0.18), HOUSE.y + spot.y, spot.curl));
 }
 
 export function stageShot(name, seed) {
@@ -67,23 +72,27 @@ export function stageShot(name, seed) {
     state.curl = 0.8;
     state.shotKind = 'DRAW';
     launchStone(state, 0, state.aimX, 0.70, state.curl, state.aimY, 'DRAW');
+    state.lastShot = { kind: 'DRAW', power: 0.70, curl: state.curl, aimX: state.aimX, aimY: state.aimY, team: 0, end: 2 };
+    state.shotLog = [{ ...state.lastShot, throwIndex: 7 }];
     for (let i = 0; i < 26; i += 1) stepStones(state, STEP, 0);
     state.events.length = 0;
     state.phase = 'sliding';
     state.sweeping = true;
+    state.lastImpact = 18;
     brushAlongTrail(state, 0, 22);
-    restingStone(state, 1, 8, HOUSE.x - 96, HOUSE.y + 66, 0.5);
-    restingStone(state, 0, 9, HOUSE.x + 88, HOUSE.y - 70, -0.45);
+    restingStone(state, 1, state.stones.length + 1, HOUSE.x - 96, HOUSE.y + 66, 0.5);
+    restingStone(state, 0, state.stones.length + 1, HOUSE.x + 88, HOUSE.y - 70, -0.45);
     state.message = 'SWEEPING · the brush bends the line';
     addFloater(state, 'SWEEP +CURL', HOUSE.x - 268, HOUSE.y + 158, 0, 23);
     addFloater(state, 'DRAW · 70%', HOUSE.x + 252, HOUSE.y + 162, 0, 20);
     addFloater(state, 'END 2 · TIDELINE STONE AWAY', HOUSE.x, HOUSE.y - 172, 0, 18);
-    addFloater(state, 'BUTTON · 4 PX', HOUSE.x + 150, HOUSE.y + 96, 0, 16);
+    addFloater(state, 'IMPACT -18', HOUSE.x + 150, HOUSE.y + 96, 0, 18);
     return state;
   }
   state.end = 2; state.scores = [3, 2]; state.throwIndex = 8; state.hammer = 1;
   state.firstTeam = 1; state.turn = 0; state.winner = 0; state.tiebreak = false;
   state.phase = 'matchOver'; state.stones = []; state.activeStone = null;
+  state.lastImpact = 24;
   state.lastShot = { kind: 'DRAW', power: 0.78, curl: -0.35, aimX: HOUSE.x + 52, aimY: HOUSE.y + 22, team: 0, end: 2 };
   state.shotLog = [{ ...state.lastShot, throwIndex: 7 }];
   houseTableau(state, jitter, true);
@@ -94,8 +103,8 @@ export function stageShot(name, seed) {
   state.history = [{ end: 1, scoringTeam: 1, points: 2 }, { end: 2, scoringTeam: 0, points: 3 }];
   state.lastEnd = state.history[1];
   state.message = TEAMS[0].name + ' wins the match';
-  addFloater(state, '+3 ' + TEAMS[0].name, HOUSE.x + 262, HOUSE.y - 148, 0, 30);
-  addFloater(state, 'FINAL · TIDELINE 3 - SOLAR FLARE 2', HOUSE.x, HOUSE.y + 196, 0, 24);
+  addFloater(state, '+3 ' + TEAMS[0].name, HOUSE.x - 218, HOUSE.y - 112, 0, 24);
+  addFloater(state, 'FINAL · ' + TEAMS[0].name + ' 3 - ' + TEAMS[1].name + ' 2', HOUSE.x, HOUSE.y + 196, 0, 24);
   addFloater(state, 'STEAL · 3 POINTS WITHOUT THE HAMMER', HOUSE.x, HOUSE.y + 228, 0, 16);
   return state;
 }

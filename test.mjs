@@ -4,6 +4,7 @@ import { createMatch, playerLaunch, startMatch, updateMatch } from './game/src/m
 import { closestStones, launchStone, makeStone } from './game/src/physics.js';
 import { seedFrom } from './game/src/random.js';
 import { stageShot } from './game/src/shots.js';
+import { situation, shotInstruction } from './game/src/strategy.js';
 
 const empty = createMatch(7);
 empty.stones = [];
@@ -44,13 +45,17 @@ for (const name of ['start', 'play', 'end']) {
   const a = stageShot(name, 23);
   const b = stageShot(name, 23);
   assert.deepEqual(a.stones, b.stones, name + ' is reproducible for a seed');
+  assert.ok(a.stones.every((item) => Math.abs(item.curl) <= 1), name + ' keeps staged curl bounded');
 }
 const play = stageShot('play', 23);
 assert.equal(play.phase, 'sliding', 'the cover frame shows a stone in motion');
 assert.ok(play.brush.length > 0, 'the cover frame shows a brush trail');
+assert.equal(play.lastImpact, 18, 'the cover frame carries visible impact feedback');
 assert.deepEqual(play.history, [{ end: 1, scoringTeam: 1, points: 2 }], 'the cover frame shows end-by-end scoring');
 assert.notDeepEqual(stageShot('start', 23).stones, stageShot('end', 23).stones, 'shot frames are visibly different states');
 assert.equal(stageShot('end', 23).lastShot.kind, 'DRAW', 'the end frame carries a final-shot summary');
+assert.ok(situation(play).call.length > 0, 'strategy names a skip call');
+assert.ok(shotInstruction(play).includes('SWEEP'), 'strategy names the sweeping control');
 const ai = createMatch(5);
 startMatch(ai);
 ai.phase = 'aiThink'; ai.turn = 1; ai.aiTimer = 0; ai.aiStage = -1;

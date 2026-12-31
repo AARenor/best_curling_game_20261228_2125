@@ -39,11 +39,11 @@ if (shot) {
   function start() {
     startMatch(state);
     paused = false;
-    swallowRelease = true;
+    swallowRelease = input.charging || input.pointerDown;
     input.resetCharge();
     input.resetAim();
     sound.unlock();
-    announce('Iceread. End 1. Tideline to throw.');
+    announce('Hearthline. End 1. ' + TEAMS[0].name + ' to throw.');
   }
 
   function frame(now) {
@@ -102,5 +102,5 @@ if (shot) {
       return state.phase;
     },
   };
-  announce('Iceread. Press Space or click to start. ' + TEAMS[0].name + ' versus ' + TEAMS[1].name + '.');
+  announce('Hearthline. Press Space or click to start. ' + TEAMS[0].name + ' versus ' + TEAMS[1].name + '.');
 }
