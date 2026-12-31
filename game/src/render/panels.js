@@ -1,6 +1,6 @@
 import {
   AMBER, DIM, FONT, ICE_READS, INK, LEFT_W, LEFT_X, MONO, PANEL_EDGE, PANEL_FILL,
-  RIGHT_W, RIGHT_X, TEAMS,
+  MATCH, RIGHT_W, RIGHT_X, TEAMS,
 } from '../config.js';
 import { situation, shotInstruction } from '../strategy.js';
 import { chip, fitText, meter, panel, panelHeader, text, wrapText } from './paint.js';
@@ -105,18 +105,33 @@ function endsPanel(ctx, state, y) {
   const h = 168;
   panel(ctx, RIGHT_X, y, RIGHT_W, h, PANEL_FILL, PANEL_EDGE);
   panelHeader(ctx, 'END BY END', RIGHT_X, y, RIGHT_W, AMBER);
-  const rows = state.history.slice(-3);
-  if (rows.length === 0) {
-    text(ctx, 'End 1 in progress', RIGHT_X + 14, y + 52, 13, DIM, 'left', FONT, 600);
+  // The sport's own scoreboard: one column an end, one row a team, totals at the right.
+  const x0 = RIGHT_X + 16;
+  const headY = y + 46;
+  text(ctx, 'END', x0, headY, 11, DIM, 'left', FONT, 700);
+  for (let e = 1; e <= MATCH.ends; e += 1) {
+    text(ctx, 'E' + e, x0 + 70 + (e - 1) * 50, headY, 11, DIM, 'center', MONO, 700);
   }
-  rows.forEach((entry, i) => {
-    const team = entry.scoringTeam >= 0 ? TEAMS[entry.scoringTeam] : null;
-    const label = 'END ' + entry.end + ' — ' + (team ? team.short + ' +' + entry.points : 'BLANK END');
-    text(ctx, label, RIGHT_X + 14, y + 48 + i * 22, 13.5, team ? team.color : DIM, 'left', MONO, 700);
-  });
+  text(ctx, 'TOT', x0 + 70 + MATCH.ends * 50, headY, 11, DIM, 'center', MONO, 700);
+  for (let t = 0; t < TEAMS.length; t += 1) {
+    const team = TEAMS[t];
+    const rowY = headY + 26 + t * 30;
+    text(ctx, team.short, x0, rowY + 4, 12.5, team.color, 'left', FONT, 800);
+    for (let e = 1; e <= MATCH.ends; e += 1) {
+      const entry = state.history.find((row) => row.end === e);
+      const pts = entry && entry.scoringTeam === t ? entry.points : 0;
+      const cellX = x0 + 70 + (e - 1) * 50;
+      const live = !entry && state.end === e;
+      ctx.fillStyle = pts > 0 ? team.color : live ? 'rgba(255, 194, 75, 0.18)' : 'rgba(255, 255, 255, 0.06)';
+      ctx.fillRect(cellX - 21, rowY - 12, 42, 22);
+      const label = entry ? (pts > 0 ? '+' + pts : '–') : live ? '·' : '';
+      text(ctx, label, cellX, rowY + 4, 13, pts > 0 ? '#06121f' : DIM, 'center', MONO, 800);
+    }
+    text(ctx, String(state.scores[t]), x0 + 70 + MATCH.ends * 50, rowY + 5, 16, INK, 'center', MONO, 800);
+  }
   const hammer = TEAMS[state.hammer] || TEAMS[0];
   chip(ctx, 'HAMMER ' + hammer.short, RIGHT_X + 14, y + h - 34, 130, 22, true, hammer.color, '#06121f');
-  text(ctx, state.scores[0] + ' – ' + state.scores[1], RIGHT_X + RIGHT_W - 14, y + h - 23, 20, INK, 'right', MONO, 800);
+  text(ctx, 'LAST-STONE EDGE', RIGHT_X + RIGHT_W - 14, y + h - 23, 11.5, DIM, 'right', FONT, 700);
 }
 
 export function drawPanels(ctx, state) {

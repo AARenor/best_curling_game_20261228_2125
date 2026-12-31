@@ -126,14 +126,14 @@ function drawBrush(ctx, state) {
     const team = TEAMS[mark.team] || TEAMS[0];
     const alpha = Math.max(0, Math.min(1, mark.life));
     ctx.strokeStyle = team.color;
-    ctx.globalAlpha = alpha * 0.85;
-    ctx.lineWidth = 2.4;
+    ctx.globalAlpha = alpha * 0.9;
+    ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     for (let i = -1; i <= 1; i += 1) {
       const angle = (mark.angle || 0) + i * 0.5;
       ctx.beginPath();
-      ctx.moveTo(mark.x - Math.cos(angle) * 7, mark.y - Math.sin(angle) * 7);
-      ctx.lineTo(mark.x + Math.cos(angle) * 7, mark.y + Math.sin(angle) * 7);
+      ctx.moveTo(mark.x - Math.cos(angle) * 9, mark.y - Math.sin(angle) * 9);
+      ctx.lineTo(mark.x + Math.cos(angle) * 9, mark.y + Math.sin(angle) * 9);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -172,7 +172,7 @@ export function drawStone(ctx, stone, active) {
   ctx.arc(stone.x, stone.y, r * 0.40, 0, Math.PI * 2);
   ctx.fillStyle = team.dark;
   ctx.fill();
-  text(ctx, stone.number, stone.x, stone.y + 0.5, 12.5, '#ffffff', 'center', FONT, 800);
+  text(ctx, stone.number, stone.x, stone.y + 0.5, 14, '#ffffff', 'center', FONT, 800);
   if (active) {
     ctx.beginPath();
     ctx.arc(stone.x, stone.y, r + 4, 0, Math.PI * 2);

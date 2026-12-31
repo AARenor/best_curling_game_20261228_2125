@@ -42,14 +42,14 @@ function priorThrows(kinds, end) {
 function houseTableau(state, jitter, final = false) {
   const spots = final ? [
     { team: 0, x: -34, y: -34, curl: -0.4 }, { team: 1, x: 46, y: -28, curl: 0.5 },
-    { team: 0, x: 18, y: 58, curl: -0.2 }, { team: 1, x: -78, y: -52, curl: 0.7 },
+    { team: 0, x: 18, y: 58, curl: -0.2 }, { team: 1, x: -84, y: -58, curl: 0.7 },
     { team: 0, x: 76, y: 22, curl: 0.3 }, { team: 1, x: -4, y: -82, curl: -0.6 },
-    { team: 0, x: 52, y: -64, curl: 0.45 }, { team: 1, x: -56, y: 44, curl: -0.55 },
+    { team: 0, x: 74, y: -72, curl: 0.45 }, { team: 1, x: -56, y: 44, curl: -0.55 },
   ] : [
     { team: 1, x: -72, y: -42, curl: 0.45 }, { team: 0, x: 38, y: -28, curl: -0.55 },
     { team: 1, x: -4, y: -82, curl: 0.25 }, { team: 0, x: -34, y: 12, curl: 0.65 },
-    { team: 1, x: 76, y: -52, curl: -0.35 }, { team: 0, x: 18, y: 58, curl: -0.2 },
-    { team: 1, x: -56, y: 44, curl: 0.55 },
+    { team: 1, x: 84, y: -58, curl: -0.35 }, { team: 0, x: 18, y: 58, curl: -0.2 },
+    { team: 1, x: -64, y: 52, curl: 0.55 },
   ];
   spots.forEach((spot, index) => restingStone(state, spot.team, index + 1,
     HOUSE.x + spot.x + jitter * (index % 2 ? 0.18 : -0.18), HOUSE.y + spot.y, spot.curl));

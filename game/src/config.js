@@ -1,7 +1,7 @@
 export const WIDTH = 1280;
 export const HEIGHT = 720;
 export const STEP = 1 / 60;
-export const STONE_RADIUS = 20;
+export const STONE_RADIUS = 24;
 
 export const NAME = 'SIXTEEN STONES';
 export const HOOK = 'THE ICE CHANGES ITS MIND EVERY END';
