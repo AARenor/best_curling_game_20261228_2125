@@ -43,7 +43,7 @@ if (shot) {
     input.resetCharge();
     input.resetAim();
     sound.unlock();
-    announce('Hearthline. End 1. ' + TEAMS[0].name + ' to throw.');
+    announce('Sixteen Stones. End 1. ' + TEAMS[0].name + ' to throw.');
   }
 
   function frame(now) {
@@ -102,5 +102,5 @@ if (shot) {
       return state.phase;
     },
   };
-  announce('Hearthline. Press Space or click to start. ' + TEAMS[0].name + ' versus ' + TEAMS[1].name + '.');
+  announce('Sixteen Stones. Press Space or click to start. ' + TEAMS[0].name + ' versus ' + TEAMS[1].name + '.');
 }

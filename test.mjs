@@ -87,3 +87,12 @@ assert.equal(ai.shotLog.length, 1, 'AI shots are recorded too');
 console.log(JSON.stringify({ ok: true, seconds: Number(match.time.toFixed(2)), launches,
   shotLog: match.shotLog.length, score: match.scores, winner: match.winner,
   aiMs: ai.aiTimer, coverStones: play.stones.length, ice: situation(play).read.name }));
+
+// The presentation layer imports cleanly in Node (no DOM is touched at import time).
+const { createRenderer } = await import('./game/src/render.js');
+const { NAME, HOOK, FOOTER_COUNTS } = await import('./game/src/config.js');
+assert.equal(typeof createRenderer, 'function', 'render.js exports the renderer composer');
+assert.equal(NAME, 'SIXTEEN STONES', 'the game carries its own name');
+assert.ok(HOOK.includes('ICE'), 'the hook names the ice-read mechanic');
+assert.ok(FOOTER_COUNTS.includes('700 MS'), 'the footer states the AI pacing');
+console.log(JSON.stringify({ render: 'imports cleanly', name: NAME }));
