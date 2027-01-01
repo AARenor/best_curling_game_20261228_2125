@@ -41,15 +41,15 @@ function priorThrows(kinds, end) {
 
 function houseTableau(state, jitter, final = false) {
   const spots = final ? [
-    { team: 0, x: -34, y: -34, curl: -0.4 }, { team: 1, x: 46, y: -28, curl: 0.5 },
-    { team: 0, x: 18, y: 58, curl: -0.2 }, { team: 1, x: -84, y: -58, curl: 0.7 },
-    { team: 0, x: 76, y: 22, curl: 0.3 }, { team: 1, x: -4, y: -82, curl: -0.6 },
-    { team: 0, x: 74, y: -72, curl: 0.45 }, { team: 1, x: -56, y: 44, curl: -0.55 },
+    { team: 0, x: -38, y: -38, curl: -0.4 }, { team: 1, x: 52, y: -31, curl: 0.5 },
+    { team: 0, x: 20, y: 65, curl: -0.2 }, { team: 1, x: -94, y: -65, curl: 0.7 },
+    { team: 0, x: 85, y: 25, curl: 0.3 }, { team: 1, x: -4, y: -92, curl: -0.6 },
+    { team: 0, x: 83, y: -81, curl: 0.45 }, { team: 1, x: -63, y: 49, curl: -0.55 },
   ] : [
-    { team: 1, x: -72, y: -42, curl: 0.45 }, { team: 0, x: 38, y: -28, curl: -0.55 },
-    { team: 1, x: -4, y: -82, curl: 0.25 }, { team: 0, x: -34, y: 12, curl: 0.65 },
-    { team: 1, x: 84, y: -58, curl: -0.35 }, { team: 0, x: 18, y: 58, curl: -0.2 },
-    { team: 1, x: -64, y: 52, curl: 0.55 },
+    { team: 1, x: -81, y: -47, curl: 0.45 }, { team: 0, x: 43, y: -31, curl: -0.55 },
+    { team: 1, x: -4, y: -92, curl: 0.25 }, { team: 0, x: -38, y: 13, curl: 0.65 },
+    { team: 1, x: 94, y: -65, curl: -0.35 }, { team: 0, x: 20, y: 65, curl: -0.2 },
+    { team: 1, x: -72, y: 58, curl: 0.55 },
   ];
   spots.forEach((spot, index) => restingStone(state, spot.team, index + 1,
     HOUSE.x + spot.x + jitter * (index % 2 ? 0.18 : -0.18), HOUSE.y + spot.y, spot.curl));
@@ -85,20 +85,20 @@ export function stageShot(name, seed) {
     houseTableau(state, jitter);
     state.throwIndex = 7;
     state.turn = 0;
-    state.aimX = HOUSE.x + 64 + jitter;
-    state.aimY = HOUSE.y + 12;
-    state.curl = 0.8;
+    state.aimX = HOUSE.x + 78 + jitter;
+    state.aimY = HOUSE.y + 8;
+    state.curl = 1.15;
     state.shotKind = 'DRAW';
-    launchStone(state, 0, state.aimX, 0.70, state.curl, state.aimY, 'DRAW');
-    state.lastShot = { kind: 'DRAW', power: 0.70, curl: state.curl, aimX: state.aimX, aimY: state.aimY, team: 0, end: 2 };
+    launchStone(state, 0, state.aimX, 0.74, state.curl, state.aimY, 'DRAW');
+    state.lastShot = { kind: 'DRAW', power: 0.74, curl: state.curl, aimX: state.aimX, aimY: state.aimY, team: 0, end: 2 };
     state.shotLog = priorThrows(['DRAW', 'TAKEOUT', 'DRAW', 'DRAW', 'TAKEOUT', 'DRAW', 'TAKEOUT'], 2);
     state.shotLog.push({ ...state.lastShot, throwIndex: 7 });
-    for (let i = 0; i < 26; i += 1) stepStones(state, STEP, 0);
+    for (let i = 0; i < 40; i += 1) stepStones(state, STEP, 0);
     state.events.length = 0;
     state.phase = 'sliding';
     state.sweeping = true;
     state.lastImpact = 18;
-    brushAlongTrail(state, 0, 22);
+    brushAlongTrail(state, 0, 34);
     state.message = 'SWEEPING · ' + iceRead(state).name + ' · the brush bends the line';
     addFloater(state, 'SWEEP +CURL', HOUSE.x - 200, HOUSE.y + 182, 0, 21);
     addFloater(state, 'HIT -18', HOUSE.x + 196, HOUSE.y + 126, 0, 20);

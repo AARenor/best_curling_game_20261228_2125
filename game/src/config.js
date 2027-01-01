@@ -1,7 +1,7 @@
 export const WIDTH = 1280;
 export const HEIGHT = 720;
 export const STEP = 1 / 60;
-export const STONE_RADIUS = 24;
+export const STONE_RADIUS = 27;
 
 export const NAME = 'SIXTEEN STONES';
 export const HOOK = 'THE ICE CHANGES ITS MIND EVERY END';
@@ -13,7 +13,7 @@ export const SHEET = {
   left: 252, right: 928, top: 100, bottom: 650,
   centerX: 590, houseY: 306, hackY: 584,
 };
-export const HOUSE = { x: 590, y: 306, radii: [148, 108, 68, 31] };
+export const HOUSE = { x: 590, y: 306, radii: [165, 120, 75, 34] };
 export const TEAMS = [
   { name: 'TIDELINE', short: 'TIDE', color: '#14c8b4', dark: '#0b6e64', pale: '#dcfbf6' },
   { name: 'SOLAR FLARE', short: 'FLARE', color: '#ff8a4c', dark: '#a34a1c', pale: '#ffece0' },
