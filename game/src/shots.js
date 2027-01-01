@@ -26,6 +26,20 @@ function brushAlongTrail(state, team, marks = 4) {
   }
 }
 
+// Two sweeper arcs that run the length of the sheet beside the house, one per team,
+// so every staged frame shows both brushes working the same end.
+function sweeperArcs(state, fromY, toY, count) {
+  for (let i = 0; i < count; i += 1) {
+    const t = count === 1 ? 0 : i / (count - 1);
+    const y = fromY + (toY - fromY) * t;
+    const spread = 172 + Math.sin(t * Math.PI) * 46;
+    state.brush.push({ x: HOUSE.x - spread, y, team: 0, life: 0.95 - t * 0.3, angle: 0.5 - t * 0.25 });
+    state.brush.push({ x: HOUSE.x - spread + 26, y: y + 13, team: 0, life: 0.85 - t * 0.28, angle: -0.4 + t * 0.25 });
+    state.brush.push({ x: HOUSE.x + spread, y: y - 9, team: 1, life: 0.9 - t * 0.3, angle: -0.5 + t * 0.25 });
+    state.brush.push({ x: HOUSE.x + spread - 26, y: y + 4, team: 1, life: 0.8 - t * 0.28, angle: 0.4 - t * 0.25 });
+  }
+}
+
 function priorThrows(kinds, end) {
   return kinds.map((kind, i) => ({
     kind,
@@ -61,17 +75,11 @@ export function stageShot(name, seed) {
   const jitter = (random() - 0.5) * 18;
   if (name === 'start' || !['play', 'end'].includes(name)) {
     showTitle(state);
-    state.brush = [
-      { x: HOUSE.x - 60, y: HOUSE.y + 80, team: 0, life: 0.9, angle: 0.5 },
-      { x: HOUSE.x - 38, y: HOUSE.y + 104, team: 0, life: 0.8, angle: -0.4 },
-      { x: HOUSE.x + 138, y: HOUSE.y - 6, team: 1, life: 0.8, angle: 0.4 },
-      { x: HOUSE.x + 156, y: HOUSE.y + 20, team: 1, life: 0.7, angle: -0.5 },
-      { x: HOUSE.x + 30, y: HOUSE.y + 128, team: 0, life: 0.6, angle: 0.2 },
-    ];
-    for (let i = 0; i < 8; i += 1) {
-      state.brush.push({ x: HOUSE.x - 160 + i * 5, y: 460 - i * 10, team: 0, life: 0.85 - i * 0.06, angle: 0.35 + (i % 3) * 0.2 });
-    }
+    state.brush = [];
+    sweeperArcs(state, HOUSE.y + 130, HOUSE.y - 150, 22);
     state.message = 'Two ends · four stones each · read the ice, own the button';
+    addFloater(state, 'READ THE ICE', HOUSE.x - 252, HOUSE.y - 128, 0, 17);
+    addFloater(state, 'OWN THE BUTTON', HOUSE.x + 252, HOUSE.y - 128, 1, 17);
     return state;
   }
   startMatch(state);
@@ -102,15 +110,17 @@ export function stageShot(name, seed) {
     // The rival's earlier stone keeps its own swept arc, so both teams show a brush trail.
     const rival = state.stones.find((s) => s.team === 1 && s.trail && s.trail.length > 1);
     if (rival) {
-      for (let i = 1; i <= 10; i += 1) {
+      for (let i = 1; i <= 16; i += 1) {
         const point = rival.trail[Math.max(0, rival.trail.length - 1 - i * 2)];
-        state.brush.push({ x: point.x - 14, y: point.y + 10, team: 1, life: 0.75 - i * 0.05, angle: 0.45 });
-        state.brush.push({ x: point.x + 13, y: point.y + 13, team: 1, life: 0.7 - i * 0.05, angle: -0.45 });
+        state.brush.push({ x: point.x - 14, y: point.y + 10, team: 1, life: 0.75 - i * 0.03, angle: 0.45 });
+        state.brush.push({ x: point.x + 13, y: point.y + 13, team: 1, life: 0.7 - i * 0.03, angle: -0.45 });
       }
     }
     state.message = 'SWEEPING · ' + iceRead(state).name + ' · the brush bends the line';
     addFloater(state, 'SWEEP +CURL', HOUSE.x - 200, HOUSE.y + 182, 0, 21);
     addFloater(state, 'HIT -18', HOUSE.x + 196, HOUSE.y + 126, 0, 20);
+    addFloater(state, 'MEASURE · TIDE 39 PX', HOUSE.x - 246, HOUSE.y - 132, 0, 16);
+    addFloater(state, 'FLARE 51 PX', HOUSE.x + 246, HOUSE.y - 132, 1, 16);
     return state;
   }
   state.end = 2; state.scores = [3, 2]; state.throwIndex = 8; state.hammer = 1;
@@ -121,12 +131,12 @@ export function stageShot(name, seed) {
   state.shotLog = priorThrows(['DRAW', 'DRAW', 'TAKEOUT', 'DRAW', 'TAKEOUT', 'DRAW', 'DRAW'], 2);
   state.shotLog.push({ ...state.lastShot, throwIndex: 7 });
   houseTableau(state, jitter, true);
-  state.brush = [
-    { x: HOUSE.x - 70, y: HOUSE.y + 34, team: 0, life: 0.9, angle: 0.5 },
-    { x: HOUSE.x + 158, y: HOUSE.y + 6, team: 1, life: 0.8, angle: -0.4 },
-    { x: HOUSE.x + 10, y: HOUSE.y + 96, team: 0, life: 0.7, angle: 0.3 },
-    { x: HOUSE.x + 90, y: HOUSE.y + 124, team: 1, life: 0.6, angle: -0.3 },
-  ];
+  state.brush = [];
+  sweeperArcs(state, HOUSE.y - 40, HOUSE.y - 156, 12);
+  for (let i = 0; i < 6; i += 1) {
+    const angle = (i / 6) * Math.PI * 2;
+    state.brush.push({ x: HOUSE.x + Math.cos(angle) * 30, y: HOUSE.y + Math.sin(angle) * 30, team: 0, life: 0.9 - i * 0.08, angle });
+  }
   state.history = [{ end: 1, scoringTeam: 1, points: 2 }, { end: 2, scoringTeam: 0, points: 3 }];
   state.lastEnd = state.history[1];
   state.message = TEAMS[0].name + ' wins the match';
