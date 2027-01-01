@@ -36,18 +36,44 @@ function drawIce(ctx) {
   ice.addColorStop(1, ICE_BOTTOM);
   ctx.fillStyle = ice;
   ctx.fillRect(x, y, w, h);
+  // Arena light: a broad radial reflection down the sheet, brightest over the house.
+  const light = ctx.createRadialGradient(SHEET.centerX, HOUSE.y - 40, 30, SHEET.centerX, HOUSE.y, 420);
+  light.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+  light.addColorStop(0.5, 'rgba(210, 235, 255, 0.10)');
+  light.addColorStop(1, 'rgba(210, 235, 255, 0)');
+  ctx.fillStyle = light;
+  ctx.fillRect(x, y, w, h);
   // Pebble: deterministic dots, so every seed renders the same frame.
-  for (let gy = 0; gy < h; gy += 22) {
-    for (let gx = 0; gx < w; gx += 22) {
+  for (let gy = 0; gy < h; gy += 18) {
+    for (let gx = 0; gx < w; gx += 18) {
       const n = hash01(gx * 73 + gy * 131 + 7);
-      const px = x + gx + n * 18;
-      const py = y + gy + hash01(gx * 31 + gy * 17 + 3) * 18;
-      ctx.fillStyle = n > 0.5 ? 'rgba(255, 255, 255, 0.5)' : 'rgba(120, 170, 214, 0.22)';
+      const px = x + gx + n * 14;
+      const py = y + gy + hash01(gx * 31 + gy * 17 + 3) * 14;
+      ctx.fillStyle = n > 0.5 ? 'rgba(255, 255, 255, 0.55)' : 'rgba(120, 170, 214, 0.25)';
       ctx.beginPath();
-      ctx.arc(px, py, 1.1 + n * 1.2, 0, Math.PI * 2);
+      ctx.arc(px, py, 1.0 + n * 1.4, 0, Math.PI * 2);
       ctx.fill();
     }
   }
+  // Old scratch lines: faint arcs where earlier stones ran, the ice's memory.
+  ctx.strokeStyle = 'rgba(150, 190, 225, 0.12)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 7; i += 1) {
+    const sx = x + hash01(i * 211 + 5) * w;
+    const sy = y + hash01(i * 157 + 9) * h;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(sx + 30 - hash01(i * 97) * 60, sy - 40, sx + 10 - hash01(i * 53) * 20, sy - 90 - hash01(i * 31) * 60);
+    ctx.stroke();
+  }
+  // Edge vignette: the sheet darkens toward the boards.
+  const vig = ctx.createLinearGradient(0, y, 0, y + h);
+  vig.addColorStop(0, 'rgba(20, 50, 80, 0.18)');
+  vig.addColorStop(0.15, 'rgba(20, 50, 80, 0)');
+  vig.addColorStop(0.85, 'rgba(20, 50, 80, 0)');
+  vig.addColorStop(1, 'rgba(20, 50, 80, 0.22)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(x, y, w, h);
 }
 
 function drawLines(ctx) {
@@ -91,6 +117,14 @@ function drawHouse(ctx) {
     ctx.strokeStyle = 'rgba(30, 50, 80, 0.35)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
+    // Inner shadow ring gives each band depth.
+    if (i > 0) {
+      ctx.beginPath();
+      ctx.arc(HOUSE.x, HOUSE.y - 2, HOUSE.radii[i] - 1, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
   }
   ctx.beginPath();
   ctx.arc(HOUSE.x, HOUSE.y, 3.5, 0, Math.PI * 2);
@@ -112,9 +146,16 @@ function drawHack(ctx) {
 function drawTrail(ctx, stone, active) {
   if (stone.trail.length < 2) return;
   const team = TEAMS[stone.team];
-  ctx.strokeStyle = team.color + (active ? '77' : '44');
-  ctx.lineWidth = active ? 4 : 3;
+  // Groove: a dark line scored into the ice under the coloured trail.
+  ctx.strokeStyle = 'rgba(80, 130, 180, 0.20)';
+  ctx.lineWidth = active ? 7 : 5;
   ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(stone.trail[0].x, stone.trail[0].y);
+  for (const point of stone.trail) ctx.lineTo(point.x, point.y);
+  ctx.stroke();
+  ctx.strokeStyle = team.color + (active ? 'cc' : '66');
+  ctx.lineWidth = active ? 5 : 3;
   ctx.beginPath();
   ctx.moveTo(stone.trail[0].x, stone.trail[0].y);
   for (const point of stone.trail) ctx.lineTo(point.x, point.y);
@@ -125,15 +166,24 @@ function drawBrush(ctx, state) {
   for (const mark of state.brush) {
     const team = TEAMS[mark.team] || TEAMS[0];
     const alpha = Math.max(0, Math.min(1, mark.life));
+    // Ice spray: small chips kicked up by the brush head.
+    for (let s = 0; s < 5; s += 1) {
+      const sa = hash01(mark.x * 13 + mark.y * 7 + s * 31) * Math.PI * 2;
+      const sd = 6 + hash01(mark.x * 3 + s * 17) * 14;
+      ctx.fillStyle = 'rgba(255, 255, 255, ' + (alpha * 0.7).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(mark.x + Math.cos(sa) * sd, mark.y + Math.sin(sa) * sd, 1.2 + hash01(s * 41 + mark.x) * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.strokeStyle = team.color;
-    ctx.globalAlpha = alpha * 0.9;
-    ctx.lineWidth = 3;
+    ctx.globalAlpha = alpha * 0.95;
+    ctx.lineWidth = 3.5;
     ctx.lineCap = 'round';
     for (let i = -1; i <= 1; i += 1) {
       const angle = (mark.angle || 0) + i * 0.5;
       ctx.beginPath();
-      ctx.moveTo(mark.x - Math.cos(angle) * 9, mark.y - Math.sin(angle) * 9);
-      ctx.lineTo(mark.x + Math.cos(angle) * 9, mark.y + Math.sin(angle) * 9);
+      ctx.moveTo(mark.x - Math.cos(angle) * 11, mark.y - Math.sin(angle) * 11);
+      ctx.lineTo(mark.x + Math.cos(angle) * 11, mark.y + Math.sin(angle) * 11);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -143,41 +193,61 @@ function drawBrush(ctx, state) {
 export function drawStone(ctx, stone, active) {
   const team = TEAMS[stone.team];
   const r = STONE_RADIUS;
+  // Drop shadow on the ice, offset down-right.
   ctx.beginPath();
-  ctx.ellipse(stone.x + 3, stone.y + 5, r * 1.02, r * 0.92, 0, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(18, 38, 60, 0.28)';
+  ctx.ellipse(stone.x + 4, stone.y + 6, r * 1.05, r * 0.95, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(18, 38, 60, 0.32)';
   ctx.fill();
-  const body = ctx.createRadialGradient(stone.x - r * 0.35, stone.y - r * 0.4, r * 0.2, stone.x, stone.y, r);
-  body.addColorStop(0, '#9aa3b5');
-  body.addColorStop(0.55, '#5b6474');
-  body.addColorStop(1, '#2b3240');
+  // Granite body: radial gradient with a bright top-left highlight.
+  const body = ctx.createRadialGradient(stone.x - r * 0.4, stone.y - r * 0.45, r * 0.15, stone.x, stone.y, r * 1.05);
+  body.addColorStop(0, '#c8d0de');
+  body.addColorStop(0.3, '#8a94a8');
+  body.addColorStop(0.7, '#4a5364');
+  body.addColorStop(1, '#1e2530');
   ctx.beginPath();
   ctx.arc(stone.x, stone.y, r, 0, Math.PI * 2);
   ctx.fillStyle = body;
   ctx.fill();
-  for (let i = 0; i < 10; i += 1) {
+  // Granite speckles: deterministic per stone number.
+  for (let i = 0; i < 16; i += 1) {
     const a = hash01(stone.number * 97 + i * 13) * Math.PI * 2;
-    const d = hash01(stone.number * 41 + i * 29) * r * 0.8;
+    const d = hash01(stone.number * 41 + i * 29) * r * 0.85;
     ctx.beginPath();
-    ctx.arc(stone.x + Math.cos(a) * d, stone.y + Math.sin(a) * d, 1.2, 0, Math.PI * 2);
-    ctx.fillStyle = i % 2 ? 'rgba(255, 255, 255, 0.35)' : 'rgba(10, 14, 22, 0.4)';
+    ctx.arc(stone.x + Math.cos(a) * d, stone.y + Math.sin(a) * d, 0.8 + hash01(i * 7 + stone.number) * 1.4, 0, Math.PI * 2);
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(255, 255, 255, 0.45)' : i % 3 === 1 ? 'rgba(10, 14, 22, 0.5)' : 'rgba(180, 190, 210, 0.3)';
     ctx.fill();
   }
+  // Running band: a thin bright ring around the granite edge.
+  ctx.beginPath();
+  ctx.arc(stone.x, stone.y, r - 1.5, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(220, 230, 245, 0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
   // Team handle: the colour that says whose stone this is, clear from above.
   ctx.beginPath();
-  ctx.arc(stone.x, stone.y, r * 0.62, 0, Math.PI * 2);
+  ctx.arc(stone.x, stone.y, r * 0.66, 0, Math.PI * 2);
   ctx.fillStyle = team.color;
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(stone.x, stone.y, r * 0.40, 0, Math.PI * 2);
+  ctx.arc(stone.x, stone.y, r * 0.66, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(stone.x, stone.y, r * 0.42, 0, Math.PI * 2);
   ctx.fillStyle = team.dark;
   ctx.fill();
-  text(ctx, stone.number, stone.x, stone.y + 0.5, 14, '#ffffff', 'center', FONT, 800);
+  text(ctx, stone.number, stone.x, stone.y + 0.5, 15, '#ffffff', 'center', FONT, 800);
   if (active) {
     ctx.beginPath();
-    ctx.arc(stone.x, stone.y, r + 4, 0, Math.PI * 2);
+    ctx.arc(stone.x, stone.y, r + 5, 0, Math.PI * 2);
     ctx.strokeStyle = team.color;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(stone.x, stone.y, r + 9, 0, Math.PI * 2);
+    ctx.strokeStyle = team.color + '55';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
   }
 }

@@ -2,7 +2,7 @@ import {
   AMBER, ARENA_BOTTOM, ARENA_TOP, DIM, FOOTER_CONTROLS, FOOTER_COUNTS, FONT, HEIGHT,
   HOOK, HOOK_SUB, INK, MATCH, MONO, NAME, PANEL_EDGE, PANEL_FILL, SHEET, TEAMS, TOP_H, WIDTH,
 } from '../config.js';
-import { panel, rounded, text } from './paint.js';
+import { hash01, panel, rounded, text } from './paint.js';
 
 export function drawArena(ctx) {
   const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
@@ -10,6 +10,47 @@ export function drawArena(ctx) {
   sky.addColorStop(1, ARENA_BOTTOM);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  // Overhead light beams: soft cones from the rig above the sheet.
+  for (let i = 0; i < 4; i += 1) {
+    const bx = SHEET.left + 80 + i * ((SHEET.right - SHEET.left - 160) / 3);
+    const beam = ctx.createLinearGradient(bx, 0, bx, SHEET.bottom);
+    beam.addColorStop(0, 'rgba(140, 200, 255, 0.10)');
+    beam.addColorStop(1, 'rgba(140, 200, 255, 0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(bx - 30, 0);
+    ctx.lineTo(bx + 30, 0);
+    ctx.lineTo(bx + 90, SHEET.bottom);
+    ctx.lineTo(bx - 90, SHEET.bottom);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Crowd silhouettes: dark rows of heads around the sheet, the rink alive.
+  ctx.fillStyle = 'rgba(4, 12, 22, 0.55)';
+  for (let row = 0; row < 3; row += 1) {
+    const ry = 108 + row * 14;
+    for (let cx = 0; cx < WIDTH; cx += 22) {
+      if (cx > SHEET.left - 30 && cx < SHEET.right + 10) continue;
+      const n = hash01(cx * 17 + row * 131);
+      const hh = 8 + n * 6;
+      ctx.beginPath();
+      ctx.arc(cx + n * 8, ry + n * 4, hh * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(cx + n * 8 - hh * 0.4, ry + n * 4, hh * 0.8, hh);
+    }
+  }
+  for (let row = 0; row < 2; row += 1) {
+    const ry = 660 + row * 12;
+    for (let cx = 0; cx < WIDTH; cx += 26) {
+      if (cx > SHEET.left - 30 && cx < SHEET.right + 10) continue;
+      const n = hash01(cx * 29 + row * 197 + 7);
+      const hh = 7 + n * 5;
+      ctx.beginPath();
+      ctx.arc(cx + n * 10, ry + n * 3, hh * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(cx + n * 10 - hh * 0.4, ry + n * 3, hh * 0.8, hh);
+    }
+  }
   const glow = ctx.createRadialGradient(SHEET.centerX, SHEET.houseY, 40, SHEET.centerX, SHEET.houseY, 460);
   glow.addColorStop(0, 'rgba(96, 176, 255, 0.16)');
   glow.addColorStop(1, 'rgba(96, 176, 255, 0)');
