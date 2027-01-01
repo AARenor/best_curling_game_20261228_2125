@@ -98,7 +98,16 @@ export function stageShot(name, seed) {
     state.phase = 'sliding';
     state.sweeping = true;
     state.lastImpact = 18;
-    brushAlongTrail(state, 0, 34);
+    brushAlongTrail(state, 0, 48);
+    // The rival's earlier stone keeps its own swept arc, so both teams show a brush trail.
+    const rival = state.stones.find((s) => s.team === 1 && s.trail && s.trail.length > 1);
+    if (rival) {
+      for (let i = 1; i <= 10; i += 1) {
+        const point = rival.trail[Math.max(0, rival.trail.length - 1 - i * 2)];
+        state.brush.push({ x: point.x - 14, y: point.y + 10, team: 1, life: 0.75 - i * 0.05, angle: 0.45 });
+        state.brush.push({ x: point.x + 13, y: point.y + 13, team: 1, life: 0.7 - i * 0.05, angle: -0.45 });
+      }
+    }
     state.message = 'SWEEPING · ' + iceRead(state).name + ' · the brush bends the line';
     addFloater(state, 'SWEEP +CURL', HOUSE.x - 200, HOUSE.y + 182, 0, 21);
     addFloater(state, 'HIT -18', HOUSE.x + 196, HOUSE.y + 126, 0, 20);
