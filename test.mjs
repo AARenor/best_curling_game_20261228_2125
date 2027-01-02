@@ -65,12 +65,13 @@ for (const name of ['start', 'play', 'end']) {
 }
 const play = stageShot('play', 23);
 assert.equal(play.phase, 'sliding', 'the cover frame shows a stone in motion');
-assert.equal(play.stones.length, 8, 'the cover shows a legal eight-stone end');
+assert.equal(play.stones.length, 10, 'the cover shows a ten-stone end with two guards');
+assert.ok(play.stones.some((s) => Math.hypot(s.x - HOUSE.x, s.y - HOUSE.y) > 165), 'the cover shows a guard outside the rings');
 assert.ok(play.brush.length > 0, 'the cover frame shows a brush trail');
 assert.equal(play.lastImpact, 18, 'the cover frame carries visible impact feedback');
 assert.deepEqual(play.history, [{ end: 1, scoringTeam: 1, points: 2 }], 'the cover frame shows end-by-end scoring');
 assert.notDeepEqual(stageShot('start', 23).stones, stageShot('end', 23).stones, 'shot frames are visibly different states');
-assert.equal(stageShot('end', 23).stones.length, 8, 'the final frame shows eight stones');
+assert.equal(stageShot('end', 23).stones.length, 10, 'the final frame shows ten stones with wide guards');
 assert.equal(stageShot('end', 23).lastShot.kind, 'DRAW', 'the end frame carries a final-shot summary');
 assert.ok(situation(play).call.length > 0, 'strategy names a skip call');
 assert.ok(situation(play).read.advice.length > 0, 'strategy explains the current ice read');

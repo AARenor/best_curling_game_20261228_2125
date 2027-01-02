@@ -40,6 +40,34 @@ function sweeperArcs(state, fromY, toY, count) {
   }
 }
 
+// Guards in front of the house and wide of it: a real end never sits only inside
+// the rings, and the spread of stones reads at a glance in a screenshot.
+function guardStones(state, spots) {
+  spots.forEach((spot, index) => {
+    const stone = restingStone(state, spot.team, 9 + index, HOUSE.x + spot.x, HOUSE.y + spot.y, spot.team ? 0.5 : -0.5);
+    stone.trail = [
+      { x: stone.x - 16, y: stone.y + 92 },
+      { x: stone.x - 5, y: stone.y + 42 },
+      { x: stone.x, y: stone.y },
+    ];
+    addFloater(state, 'GUARD', stone.x, stone.y - 40, spot.team, 13);
+  });
+}
+
+// The stone closest to the button is the one counting; name it on the sheet.
+function shotRockCall(state, label) {
+  let best = null;
+  for (const stone of state.stones) {
+    if (stone === state.activeStone) continue;
+    const d = Math.hypot(stone.x - HOUSE.x, stone.y - HOUSE.y);
+    if (!best || d < best.d) best = { stone, d };
+  }
+  if (best) {
+    addFloater(state, label + ' · ' + TEAMS[best.stone.team].short,
+      best.stone.x, best.stone.y - 46, best.stone.team, 15);
+  }
+}
+
 function priorThrows(kinds, end) {
   return kinds.map((kind, i) => ({
     kind,
@@ -116,6 +144,9 @@ export function stageShot(name, seed) {
         state.brush.push({ x: point.x + 13, y: point.y + 13, team: 1, life: 0.7 - i * 0.03, angle: -0.45 });
       }
     }
+    // Guards go in after the simulation, so the staged slide is untouched.
+    guardStones(state, [{ team: 1, x: -96, y: 214 }, { team: 0, x: 104, y: 238 }]);
+    shotRockCall(state, 'SHOT ROCK');
     state.message = 'SWEEPING · ' + iceRead(state).name + ' · the brush bends the line';
     addFloater(state, 'SWEEP +CURL', HOUSE.x - 200, HOUSE.y + 182, 0, 21);
     addFloater(state, 'HIT -18', HOUSE.x + 196, HOUSE.y + 126, 0, 20);
@@ -131,6 +162,9 @@ export function stageShot(name, seed) {
   state.shotLog = priorThrows(['DRAW', 'DRAW', 'TAKEOUT', 'DRAW', 'TAKEOUT', 'DRAW', 'DRAW'], 2);
   state.shotLog.push({ ...state.lastShot, throwIndex: 7 });
   houseTableau(state, jitter, true);
+  // Wide stones beside the house stay clear of the end card over the lower sheet.
+  guardStones(state, [{ team: 0, x: -192, y: 55 }, { team: 1, x: 198, y: 30 }]);
+  shotRockCall(state, 'SHOT ROCK');
   state.brush = [];
   sweeperArcs(state, HOUSE.y - 40, HOUSE.y - 156, 12);
   for (let i = 0; i < 6; i += 1) {
